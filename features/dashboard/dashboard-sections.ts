@@ -66,7 +66,7 @@ export const REPLAY_MY_DAY = {
 export const RECENT_CHATS = {
   shown: 5,
   label: "Recent conversations",
-  empty: "No conversations yet. Ask a question and it shows here and in the sidebar.",
+  empty: "No conversations yet. Ask a question and it shows here and on Ask.",
 } as const;
 
 /** The calendar day of `moment` on the `timeZone` clock, as YYYY-MM-DD. */

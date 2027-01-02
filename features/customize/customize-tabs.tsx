@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useCopy, useLocale } from "@/infrastructure/locale/locale-provider";
 import { htmlLang } from "@/infrastructure/locale/locale";
+import { mainPageOf } from "@/infrastructure/site-pages";
 
 import { CUSTOMIZE_COPY, type CustomizeTabKey } from "./customize-copy";
 import { centredScrollLeft, type RowOverflow, rowOverflow } from "./row-overflow";
@@ -37,8 +38,19 @@ export const currentTab = (path: string): string =>
   CUSTOMIZE_TABS.find(({ href }) => href !== "/customize" && path.startsWith(href))
     ?.href ?? "/customize";
 
+/**
+ * The parts on the same main page as the open one, so going from one to the
+ * next never changes the page marked in the bar: skills, agents and tasks on
+ * Ask, data and connectors on Health, the rest in the corner menu.
+ */
+export const tabsBeside = (path: string): typeof CUSTOMIZE_TABS => {
+  const page = mainPageOf(currentTab(path));
+  return CUSTOMIZE_TABS.filter(({ href }) => mainPageOf(href) === page);
+};
+
 export const CustomizeTabs = () => {
-  const current = currentTab(usePathname());
+  const path = usePathname();
+  const current = currentTab(path);
   const { copy, lang } = useCustomizeNav();
   const nav = useRef<HTMLElement>(null);
   const [more, setMore] = useState<RowOverflow>({ start: false, end: false });
@@ -84,7 +96,7 @@ export const CustomizeTabs = () => {
       data-more-start={more.start || undefined}
       data-more-end={more.end || undefined}
     >
-      {CUSTOMIZE_TABS.map(({ key, href }) => (
+      {tabsBeside(path).map(({ key, href }) => (
         <Link
           key={href}
           href={href}

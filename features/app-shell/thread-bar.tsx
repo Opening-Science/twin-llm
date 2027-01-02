@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { useThreadHistory } from "@/infrastructure/thread-history-store";
+import { cn } from "@/infrastructure/ui";
 import { Button } from "@/infrastructure/ui-kit/button";
 import { TickIcon } from "@/infrastructure/ui-kit/icons";
 import {
@@ -72,6 +73,9 @@ const ThreadBarFor = ({ threadId }: Readonly<{ threadId: string }>) => {
       ? open.title
       : (touched.find(({ id }) => id === threadId)?.title ?? null);
   const crumb = threadCrumb(title);
+  // On a phone the bar already marks Ask, so the title gets the room; "Twin"
+  // leads somewhere else and stays.
+  const chatCrumb = crumb.section.href === "/" ? "max-md:hidden" : undefined;
 
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -90,7 +94,7 @@ const ThreadBarFor = ({ threadId }: Readonly<{ threadId: string }>) => {
   }, [threadId, router]);
   const { phase, error, controls } = useSoftDelete(commit);
 
-  // The sidebar and search leave the thread out from the press until a failure.
+  // The thread list and search leave the thread out from the press until a failure.
   useEffect(() => {
     setThreadHidden(threadId, isSoftHidden(phase));
   }, [phase, threadId, setThreadHidden]);
@@ -208,11 +212,14 @@ const ThreadBarFor = ({ threadId }: Readonly<{ threadId: string }>) => {
       >
         <Link
           href={crumb.section.href}
-          className="text-muted-foreground hover:text-foreground shrink-0 rounded-sm"
+          className={cn(
+            "text-muted-foreground hover:text-foreground shrink-0 rounded-sm",
+            chatCrumb,
+          )}
         >
           {crumb.section.label}
         </Link>
-        <span aria-hidden="true" className="text-muted-foreground">
+        <span aria-hidden="true" className={cn("text-muted-foreground", chatCrumb)}>
           /
         </span>
         <span className="truncate" title={crumb.full}>

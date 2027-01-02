@@ -4,7 +4,7 @@ import { LOCALES } from "@/infrastructure/locale/locale";
 import { formatNumber } from "@/infrastructure/format-measure";
 import { MAIN_PAGES } from "@/infrastructure/site-pages";
 
-import { SECTIONS } from "./sections";
+import { CORNER_LINKS, RESEARCH_LINKS } from "./corner-menu";
 import { SHELL_COPY } from "./shell-copy";
 
 const strings = (value: unknown): string[] =>
@@ -15,24 +15,10 @@ const strings = (value: unknown): string[] =>
       : [];
 
 describe("SHELL_COPY", () => {
-  test("names every section in every language", () => {
+  test("names every corner link in every language", () => {
     for (const locale of LOCALES)
-      for (const { key } of SECTIONS)
-        expect(SHELL_COPY[locale].sections[key].trim()).not.toBe("");
-  });
-
-  test("English keeps the names the sidebar had", () => {
-    expect(SECTIONS.map(({ key }) => SHELL_COPY.en.sections[key])).toEqual([
-      "TwinLLM",
-      "Dashboard",
-      "Scans",
-      "Digital Twin",
-      "Customize",
-      "Models",
-      "Lab",
-      "Docs",
-      "Get started",
-    ]);
+      for (const { key } of [...CORNER_LINKS, ...RESEARCH_LINKS])
+        expect(SHELL_COPY[locale].corner[key].trim()).not.toBe("");
   });
 
   test("names the four main pages as the phones do, in order", () => {
@@ -43,7 +29,7 @@ describe("SHELL_COPY", () => {
   });
 
   test("German differs from English everywhere except names and loanwords", () => {
-    const same = new Set(["TwinLLM", "Navigation"]);
+    const same = new Set(["Kiosk", "Skills"]);
     const en = strings(SHELL_COPY.en);
     const de = strings(SHELL_COPY.de);
     expect(de.length).toBe(en.length);

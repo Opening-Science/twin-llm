@@ -276,7 +276,7 @@ SHA-256 is the zip's.
   asks you to set one (at least 12 characters) and shows a recovery code once. While the
   data is locked, the page shows the unlock form instead of the list and the routes answer
   423 "Your data is locked. Unlock it to continue."; that includes importing, renaming and
-  deleting. It locks on the Lock button at the foot of the sidebar, after
+  deleting. It locks on the Lock button at the top of the menu, after
   `VAULT_IDLE_LOCK_MINUTES` (default 15) without a personal request, and on every restart.
   The data key the passphrase opens is the key that encrypts the rows (#141, above); see
   [privacy-design.md](privacy-design.md#22-142-local-unlock-before-personal-data-can-be-read),

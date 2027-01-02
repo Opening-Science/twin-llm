@@ -18,7 +18,7 @@ import {
 
 /**
  * In-app notices of scheduled runs (#54): one poll of `/api/tasks/notice`
- * for the whole shell, a badge beside Customize in the sidebar, and a toast
+ * for the whole shell, a badge on Ask in the bar and beside Tasks there, and a toast
  * when a new result arrives. Only tasks whose bell is on are counted. There
  * is no OS, email or push notification.
  */
@@ -52,7 +52,7 @@ const useNotice = (): TaskNoticeState =>
 /** Clears the badge and toast at once, after the Tasks panel marked everything seen. */
 export const clearTaskNotices = (): void => publish(NO_NOTICE);
 
-/** The sidebar's badge: a count, read out as words. Nothing while there is none. */
+/** The badge on Ask and beside Tasks: a count, read out as words. Nothing while there is none. */
 export const TaskNoticeBadge = () => {
   const { unseen } = useNotice();
   if (unseen === 0) return null;

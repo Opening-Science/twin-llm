@@ -9,7 +9,7 @@ import { WarningIcon } from "@/infrastructure/ui-kit/nav-icons";
 
 /**
  * What a shell page shows when it fails to render: only the page is
- * replaced, so the sidebar, the button and the footer stay. The error's
+ * replaced, so the bar, the menu and the footer stay. The error's
  * message is never shown; the console gets its digest or its name.
  */
 

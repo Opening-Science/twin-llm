@@ -45,7 +45,7 @@ import {
 } from "./search-results";
 
 /**
- * The search box (#167): Ctrl/⌘+K or the sidebar's Search row opens a
+ * The search box (#167): Ctrl/⌘+K, or Search in the bar or the menu, opens a
  * centred modal over the shell. Before anything is typed it lists recent
  * threads and two actions; a typed query adds the viewer's threads and the
  * docs from the server, and pages and commands matched here. Wraps the shell
@@ -111,7 +111,7 @@ export const SearchBox = ({
 
 const SEARCH_ROW: Translated<string> = { en: "Search", de: "Suchen" };
 
-/** The sidebar's Search row. `data-closes-panel` lets the phone menu close first. */
+/** The corner menu's Search row. `data-closes-panel` lets the menu close first. */
 export const SearchRow = () => {
   const openSearch = useOpenSearch();
   const label = useCopy(SEARCH_ROW);
@@ -120,6 +120,26 @@ export const SearchRow = () => {
       <SearchIcon />
       {label}
       <kbd className="search-kbd ml-auto">Ctrl K</kbd>
+    </button>
+  );
+};
+
+/** Search in the bar on the left: its icon over the word. */
+export const SearchButton = () => {
+  const openSearch = useOpenSearch();
+  const label = useCopy(SEARCH_ROW);
+  return (
+    <button
+      type="button"
+      className="page-bar-item"
+      aria-haspopup="dialog"
+      title={`${label} (Ctrl K)`}
+      onClick={openSearch}
+    >
+      <span className="page-bar-icon">
+        <SearchIcon className="size-5" />
+      </span>
+      {label}
     </button>
   );
 };

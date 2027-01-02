@@ -576,7 +576,7 @@ export const OnboardingFlow = ({
         >
           Skip setup
         </button>{" "}
-        and go straight to TwinLLM. You can come back from Get started in the sidebar.
+        and go straight to TwinLLM. You can come back from Get started in the menu.
       </p>
     </div>
   );

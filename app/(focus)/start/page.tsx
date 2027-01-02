@@ -36,7 +36,7 @@ import { lockedScreen } from "@/features/vault/page-gate";
 
 /**
  * First-run onboarding. The home page sends a person here until they
- * finish or skip it; the sidebar's Get started link opens it again later,
+ * finish or skip it; Get started in the corner menu opens it again later,
  * on the saved answers.
  */
 export default async function StartPage() {

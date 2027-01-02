@@ -1,7 +1,7 @@
 import type { RecentThread } from "@/infrastructure/recent-threads";
 
 /**
- * The sidebar's thread groups: Today, This week and Earlier, by calendar day
+ * The thread list's groups: Today, This week and Earlier, by calendar day
  * in the viewer's own time zone. "Today" starts at local midnight, "This week"
  * is the six calendar days before it, everything older is "Earlier"; never a
  * rolling 24 hours. Pure: the clock and the zone come in as values.

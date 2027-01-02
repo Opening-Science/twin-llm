@@ -52,6 +52,11 @@ export const TODAY_ROWS: readonly PlaceRow[] = [
     line: "Recent days, weeks or months as a short story.",
     href: "/digital-twin/recap",
   },
+  {
+    title: "Dashboard",
+    line: "Readings, recent chats and the health map on one page.",
+    href: "/dashboard",
+  },
 ];
 
 export const HEALTH_COPY = {

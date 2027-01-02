@@ -2,7 +2,7 @@
  * A thread title a person can scan. Titles are the first prompt, and the
  * prompts the chips and the eval write lead with a 36-character subject_ref
  * and carry LOINC codes for the model's sake: "For subject_ref 29bbf012-…:
- * what is the latest systolic…". The sidebar then shows the same opaque start
+ * what is the latest systolic…". The thread list then shows the same opaque start
  * for every thread.
  *
  * Pure. The subject stays, shortened to its first six characters at the end,

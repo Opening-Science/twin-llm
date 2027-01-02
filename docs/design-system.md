@@ -249,13 +249,13 @@ the box is in [phone-view.md](phone-view.md).
   several different shadows.
 - **Layers**, lowest first: `--layer-raised` 10 (sticky rows, buttons on the
   picture), `--layer-header` 20, `--layer-sidebar` 30, `--layer-overlay` 40 (the
-  sidebar peek, the drawer), `--layer-popover` 50. Dialogs and modal sheets use
+  floating buttons, the docked sheet), `--layer-popover` 50. Dialogs and modal sheets use
   the browser's top layer and need no number. Today twelve different numbers
   are used.
 
 ## Screen widths
 
-**Window breakpoints are for the shell only**: the sidebar, the drawer, whether
+**Window breakpoints are for the shell only**: the bar, the threads column, whether
 picture and panel sit side by side. Everything inside a card or panel follows
 the card (see above).
 

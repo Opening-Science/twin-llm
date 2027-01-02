@@ -1,6 +1,6 @@
 # Lab
 
-`/lab` (Lab in the sidebar) is one place to see what runs on this machine and to check it. Closed
+`/lab` (Lab in the menu, under Research) is one place to see what runs on this machine and to check it. Closed
 cloud health apps describe their privacy and attestation, but nobody outside can repeat the check.
 TwinLLM runs locally, so each claim it makes about itself can be tested here and then repeated by
 hand with the command on the check's page.

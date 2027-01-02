@@ -939,7 +939,7 @@
   --layer-raised: 10; /* sticky rows, buttons on the picture */
   --layer-header: 20;
   --layer-sidebar: 30;
-  --layer-overlay: 40; /* the sidebar peek, the drawer */
+  --layer-overlay: 40; /* the floating buttons, the docked sheet */
   --layer-popover: 50;
 
   /* The one shadow, only under things that float above the page: popovers,
@@ -1020,29 +1020,109 @@
 /* --- Shared text and surface classes --------------------------------------- */
 
 @layer components {
+  /* The room the bar takes at the bottom and at the left. On the root, because
+     the View sheet is drawn outside the frame. */
+  :root:has(.shell-frame) {
+    --bar-block: calc(3.5rem + env(safe-area-inset-bottom));
+    --bar-inline: 0rem;
+  }
+
   /* The shell (features/app-shell/app-frame.tsx). It fills the viewport and
-     only the main region scrolls. Wide screens: the sidebar is a pinned
-     column or tucked away behind a floating button that shows it on hover.
-     Narrow screens: always tucked; the button opens the menu dialog. No
-     header bar: each page's own heading leads. The research footer is the
-     last row, under the main column. */
+     only the main region scrolls. The four pages are a bar along the bottom
+     of a phone and down the left from 768px. On the ask page the threads are
+     a column from 1024px. No header bar: each page's own heading leads. The
+     research footer is the last row, under the main column. */
   .shell-frame {
-    @apply grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden;
+    @apply grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden;
+    grid-template-areas: "main" "footer" "bar";
+    grid-template-rows: minmax(0, 1fr) auto auto;
   }
-  .shell-frame[data-sidebar="pinned"] {
-    @apply lg:grid-cols-[16rem_minmax(0,1fr)];
+  @media (width >= 48rem) {
+    :root:has(.shell-frame) {
+      --bar-block: 0rem;
+      --bar-inline: 5.5rem;
+    }
+    .shell-frame {
+      grid-template-areas: "bar main" "bar footer";
+      grid-template-columns: var(--bar-inline) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
   }
-  .shell-pinned {
-    @apply border-border bg-muted/30 row-span-2 hidden min-h-0 border-r lg:flex;
+  @media (width >= 64rem) {
+    .shell-frame[data-threads="column"] {
+      grid-template-areas: "bar threads main" "bar threads footer";
+      grid-template-columns: var(--bar-inline) 16rem minmax(0, 1fr);
+    }
   }
   .shell-main {
+    grid-area: main;
     @apply relative flex min-h-0 min-w-0 flex-col overflow-x-hidden overflow-y-auto outline-none;
   }
-  [data-sidebar="pinned"] > .shell-main,
-  [data-sidebar="pinned"] > .research-footer {
-    @apply lg:col-start-2;
+  .shell-frame > .research-footer {
+    grid-area: footer;
   }
-  /* The phone menu: the sidebar as a modal down the left edge. */
+  .shell-threads {
+    grid-area: threads;
+    @apply border-border bg-muted/30 hidden min-h-0 border-r lg:flex;
+  }
+
+  /* The bar (features/app-shell/page-bar.tsx). */
+  .page-bar {
+    grid-area: bar;
+    @apply border-border bg-background border-t md:flex md:min-h-0 md:flex-col md:justify-between md:overflow-y-auto md:border-t-0 md:border-r md:py-3;
+    padding-block-end: env(safe-area-inset-bottom);
+  }
+  .page-bar-pages {
+    @apply grid h-14 grid-cols-4 md:flex md:h-auto md:flex-col md:gap-1;
+  }
+  .page-bar-tools {
+    @apply hidden md:flex md:flex-col md:gap-1;
+  }
+  .page-bar-item {
+    @apply text-muted-foreground hover:text-foreground text-caption relative flex w-full min-w-0 flex-col items-center justify-center gap-0.5 md:py-1.5;
+  }
+  .page-bar-item[aria-current="page"] {
+    @apply text-foreground font-medium;
+  }
+  /* Inside the edge: the bar would cut off a ring around the item. */
+  .page-bar-item:focus-visible {
+    outline-offset: -2px;
+  }
+  .page-bar-icon {
+    @apply grid h-7 w-14 place-items-center rounded-full;
+  }
+  .page-bar-item:hover > .page-bar-icon,
+  .page-bar-item[aria-current="page"] > .page-bar-icon {
+    @apply bg-muted;
+  }
+  .page-bar-item[aria-current="page"] > .page-bar-icon {
+    @apply ring-border ring-1 ring-inset;
+  }
+  .page-bar-badge {
+    @apply absolute top-0.5 left-[calc(50%+0.5rem)] flex;
+  }
+  /* While someone types on a phone, the keyboard takes the bar's place. The
+     whole question box counts, not only its text: the bar coming back as Send
+     is pressed would move the button away under the finger. */
+  @media (width < 48rem) and (max-height: 520px) {
+    :root:has(
+      .shell-main
+        :is(
+          .prompt-form:focus-within,
+          textarea:focus,
+          input:not([type="checkbox"], [type="radio"], [type="range"]):focus,
+          [contenteditable="true"]:focus
+        )
+    ) {
+      --bar-block: 0rem;
+
+      .shell-frame > .page-bar {
+        display: none;
+      }
+    }
+  }
+
+  /* The corner menu, and the threads below 1024px: a modal down the left edge. */
   .shell-menu {
     @apply bg-background border-border text-foreground fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] overscroll-contain border-r p-0 backdrop:bg-black/40;
   }
@@ -1050,50 +1130,60 @@
   .skip-link {
     @apply bg-background border-border sr-only rounded-md border px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60];
   }
-  /* A sidebar row: a section, the Search row or a thread. The highlight is
+  /* A row of the menu or of the threads. The highlight is
      drawn from aria-current, so what is heard and what is seen agree. */
   .nav-link {
-    @apply text-muted-foreground hover:bg-muted hover:text-foreground flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm;
+    @apply text-muted-foreground hover:bg-muted hover:text-foreground flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm pointer-coarse:min-h-11;
   }
   .nav-link[aria-current="page"] {
     @apply bg-muted text-foreground;
   }
-  .shell-toggle {
-    @apply text-muted-foreground hover:text-foreground hover:bg-muted bg-background/80 fixed top-3 left-3 z-40 inline-flex size-9 items-center justify-center rounded-lg backdrop-blur after:absolute after:-inset-1 after:content-[""];
+  .shell-icon-button {
+    @apply text-muted-foreground hover:text-foreground hover:bg-muted inline-flex size-9 items-center justify-center rounded-lg;
   }
-  [data-sidebar="pinned"] .shell-toggle {
+  /* The lock keeps the first row of the corner menu. */
+  .corner-menu-lock {
+    @apply shrink-0 px-3 pb-1;
+  }
+  .corner-menu-lock > * {
+    @apply w-full justify-start px-2.5 py-2 text-sm pointer-coarse:min-h-11;
+  }
+  /* The corner menu's button on a phone, and beside it the ask page's button
+     for the threads. From 768px the bar holds the first. */
+  .shell-corner,
+  .shell-threads-button {
+    @apply text-muted-foreground hover:text-foreground hover:bg-muted bg-background/80 fixed top-3 left-3 z-40 inline-flex h-9 items-center justify-center rounded-lg backdrop-blur after:absolute after:-inset-1 after:content-[""];
+  }
+  .shell-corner {
+    @apply w-9 md:hidden;
+  }
+  .shell-threads-button {
+    @apply gap-2 px-2.5 text-sm;
+    left: max(3.5rem, calc(var(--bar-inline) + 0.75rem));
+  }
+  /* With very large text the words make room for the button on the right. */
+  .shell-threads-button > span {
+    @apply truncate;
+    max-width: max(0px, calc(100vw - 10rem));
+  }
+  [data-threads="column"] > .shell-threads-button {
     @apply lg:hidden;
   }
-  .shell-peek {
-    @apply bg-background border-border fixed top-2 bottom-2 left-2 z-50 hidden w-64 overflow-hidden rounded-xl border shadow-xl lg:block;
-    animation: shell-peek-in 120ms var(--default-transition-timing-function);
+  /* A saved chat's title needs the room, so there only the icon shows. */
+  .shell-frame:has(.thread-bar) > .shell-threads-button > span {
+    @apply sr-only;
   }
-  @keyframes shell-peek-in {
-    from {
-      opacity: 0;
-      transform: translateX(-0.75rem);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .shell-peek {
-      animation: none;
-    }
-  }
-  /* The strip along the left edge that shows a tucked sidebar. */
-  .shell-edge {
-    @apply fixed inset-y-0 left-0 z-30 hidden w-2 lg:block;
-  }
-  /* Pages without a thread bar start below the floating button. Below lg the
-     page runs under the button, so they start behind a band as tall as the
-     button's corner (top-3 + size-9 = 48px) that stays at the top while the
-     page scrolls: a scrolled line slides under it, never behind the button
-     alone. From lg the page sits clear of the button, and its own sticky
-     columns (lg:top-6) stay uncovered, so a top padding is enough. */
+  /* Pages without a thread bar start below the floating buttons and the
+     activity ring. Below lg they start behind a band as tall as the buttons'
+     corner (top-3 + h-9 = 48px) that stays at the top while the page scrolls:
+     a scrolled line slides under it, never behind a button alone. From lg only
+     the ask page with its threads hidden has a button, and a top padding is
+     enough. */
   .shell-main:not(:has(.thread-bar))::before {
     @apply bg-background/85 sticky top-0 z-30 h-12 shrink-0 backdrop-blur lg:hidden;
     content: "";
   }
-  .shell-main:not(:has(.thread-bar)) {
+  [data-threads="button"] > .shell-main:not(:has(.thread-bar)) {
     @apply lg:pt-10;
   }
   /* The ask page fills the screen. On a phone without a thread bar the band
@@ -1121,22 +1211,16 @@
       @apply max-lg:hidden;
     }
   }
-  [data-sidebar="pinned"] .shell-main:not(:has(.thread-bar)) {
-    @apply lg:pt-0;
-  }
   /* The Digital Twin (#991) pins its 3D stage one page block below the top,
      so there the button is centred in that block and the band overlaps it
      instead of adding to the page's own top gutter. Other pages keep the
      rules above. */
-  .shell-frame:has(.twin-workspace) > .shell-toggle {
+  .shell-frame:has(.twin-workspace) > .shell-corner {
     top: calc((var(--page-block) - --spacing(9)) / 2);
   }
   .shell-main:has(.twin-workspace)::before {
     @apply pointer-events-none h-(--page-block);
     margin-block-end: calc(-1 * var(--page-block));
-  }
-  .shell-main:has(.twin-workspace) {
-    @apply lg:pt-0;
   }
   /* The search box (features/search/search-box.tsx): a centred modal like a
      chat app's. */
@@ -1186,12 +1270,12 @@
     @apply right-[4.25rem] sm:right-[5.25rem] lg:right-6;
   }
 
-  /* A saved thread's title row; it leaves room for the floating button. */
-  /* 10px off the top, centred on the same line as .shell-toggle (top-3 + size-9 / 2 = 30px). */
+  /* A saved thread's title row; it leaves room for the floating buttons. */
+  /* 10px off the top, centred on the same line as .shell-corner (top-3 + h-9 / 2 = 30px). */
   .thread-bar {
-    @apply bg-background/85 sticky top-0 z-20 flex h-[50px] shrink-0 items-center gap-3 pt-[10px] pr-4 pl-14 backdrop-blur sm:pr-6;
+    @apply bg-background/85 sticky top-0 z-20 flex h-[50px] shrink-0 items-center gap-3 pt-[10px] pr-4 pl-[6.25rem] backdrop-blur sm:pr-6 md:pl-14;
   }
-  [data-sidebar="pinned"] .thread-bar {
+  [data-threads="column"] .thread-bar {
     @apply lg:pl-6;
   }
   /* A row of the thread bar's "…" menu. */
@@ -1966,7 +2050,9 @@
   /* Docked (the View sheet): no dimmed page; about half the screen, so the body stays in
      sight above it while it changes. */
   .bottom-sheet-docked {
-    @apply fixed inset-x-0 top-auto bottom-0 z-40 max-h-[55dvh] shadow-[0_-0.5rem_1.5rem_rgb(0_0_0/0.18)];
+    inset: auto 0 var(--bar-block, 0rem) var(--bar-inline, 0rem);
+    width: auto;
+    @apply fixed z-40 max-h-[55dvh] shadow-[0_-0.5rem_1.5rem_rgb(0_0_0/0.18)];
   }
   .bottom-sheet-docked .bottom-sheet-body {
     @apply max-h-[55dvh] gap-0 pt-2;
@@ -2771,7 +2857,7 @@
     }
   }
 
-  /* Scheduled tasks (#54, features/tasks): the bell switch, the sidebar badge and
+  /* Scheduled tasks (#54, features/tasks): the bell switch, the badge on Ask and
      the toast. In-app only; the toast sits above the page, top right under the thread bar, clear of the
      prompt bar and the research footer. */
   .task-bell[aria-pressed="true"] {

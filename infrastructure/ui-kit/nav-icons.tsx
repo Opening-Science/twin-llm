@@ -35,6 +35,28 @@ export const SidebarIcon = (props: IconProps) => (
   </Line>
 );
 
+/** Three lines: the corner menu. */
+export const MenuIcon = (props: IconProps) => (
+  <Line {...props}>
+    <path d="M3.5 6h13M3.5 10h13M3.5 14h13" />
+  </Line>
+);
+
+/** A sun: Today. */
+export const TodayIcon = (props: IconProps) => (
+  <Line {...props}>
+    <circle cx="10" cy="10" r="3.25" />
+    <path d="M10 2.5v1.75M10 15.75v1.75M2.5 10h1.75M15.75 10h1.75M4.7 4.7l1.24 1.24M14.06 14.06l1.24 1.24M4.7 15.3l1.24-1.24M14.06 5.94l1.24-1.24" />
+  </Line>
+);
+
+/** A heart: Health. */
+export const HeartIcon = (props: IconProps) => (
+  <Line {...props}>
+    <path d="M10 16.5S3 12.4 3 7.75A3.75 3.75 0 0 1 10 5.9a3.75 3.75 0 0 1 7 1.85C17 12.4 10 16.5 10 16.5Z" />
+  </Line>
+);
+
 export const SearchIcon = (props: IconProps) => (
   <Line {...props}>
     <circle cx="8.75" cy="8.75" r="5.25" />

@@ -9,7 +9,7 @@ import { HOME, nextGeneration } from "./screen-rules";
 /**
  * A new chat at `/` (SPEC 7.9). The first send moves the address to
  * `/t/<id>` without a navigation, so the open streams survive. Arriving at
- * `/` again from any other path (sidebar New, the logo, search) always shows
+ * `/` again from any other path (New above the threads, the logo, search) always shows
  * an empty conversation: each arrival is a new generation of the screen.
  * Answers still streaming in the previous one are left to finish on the
  * server and show when that thread is reopened. A question stopped for help

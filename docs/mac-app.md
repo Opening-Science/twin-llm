@@ -89,7 +89,8 @@ The app's server leaves out what is the website's only
   the launch key, and the Lab and Synthea layouts and the generator's start
   route check again;
 - the Lab's rating actions refuse to run;
-- the sidebar, search and the agent page have no link to the Lab;
+- the menu, search and the agent page have no link to the Lab, and the menu has
+  none to the kiosk, which has no way back in the app's one window;
 - the activity feed does not watch the Lab's run folders. It still shows
   the viewer's other jobs, to the app's web view and to anything that
   sends the launch cookie.

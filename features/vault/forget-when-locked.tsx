@@ -7,7 +7,7 @@ import { forgetPersonalBrowserMemory } from "@/infrastructure/personal-browser-m
 import { forgetWhenLocked } from "./lock-flow";
 
 /**
- * Mounted by the shell on every personal page, whatever the sidebar does
+ * Mounted by the shell on every personal page, whatever the menu does
  * (#1019). An idle lock happens on the server, so the first page drawn
  * locked forgets what the person's data shaped in this browser.
  */

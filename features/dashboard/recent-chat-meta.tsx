@@ -11,7 +11,7 @@ const viewerZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZon
 /**
  * A recent chat's day and model count in the reader's time zone. The server
  * and the first browser render use UTC, so hydration matches; the browser
- * then shows the reader's own calendar day, as the sidebar does.
+ * then shows the reader's own calendar day, as the threads on Ask do.
  */
 export const RecentChatMeta = ({
   updatedAt,

@@ -1101,7 +1101,6 @@ export const BodyLoopAvatar = ({
       const action = viewEscapeAction(event, target, {
         pickShown,
         viewOpen,
-        peekOpen: document.querySelector(".shell-peek") !== null,
       });
       if (action === "none") return;
       event.preventDefault();

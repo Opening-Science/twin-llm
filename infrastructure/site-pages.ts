@@ -159,6 +159,10 @@ export const SITE_PAGES: readonly SitePage[] = [
 const isAtOrUnder = (path: string, address: string): boolean =>
   path === address || path.startsWith(`${address}/`);
 
+/** The ask page itself: a new chat, or a saved one. */
+export const isChatPath = (path: string | null): boolean =>
+  path !== null && (path === "/" || isAtOrUnder(path, "/t"));
+
 /**
  * The main page an address belongs to: that of the listed page it is, or is
  * under (`/digital-twin/organ/brain` is on Body). Null for the corner menu's
@@ -167,7 +171,7 @@ const isAtOrUnder = (path: string, address: string): boolean =>
 export const mainPageOf = (path: string | null): MainPage | null => {
   if (path === null) return null;
   // A saved chat is the ask page, which itself is `/` and has nothing under it.
-  if (path === "/" || isAtOrUnder(path, "/t")) return "ask";
+  if (isChatPath(path)) return "ask";
   const [nearest] = SITE_PAGES.filter(({ href }) => isAtOrUnder(path, href)).sort(
     (a, b) => b.href.length - a.href.length,
   );

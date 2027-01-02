@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { CUSTOMIZE_COPY } from "./customize-copy";
-import { CUSTOMIZE_TABS } from "./customize-tabs";
+import { CUSTOMIZE_TABS, tabsBeside } from "./customize-tabs";
 
 const strings = (value: unknown): string[] =>
   typeof value === "string"
@@ -32,5 +32,21 @@ describe("CUSTOMIZE_COPY", () => {
       expect(text.trim()).not.toBe("");
       if (text !== "Skills") expect(text).not.toBe(en[index]);
     });
+  });
+});
+
+describe("tabsBeside", () => {
+  const keys = (path: string) => tabsBeside(path).map(({ key }) => key);
+
+  test("shows the parts of the same main page only", () => {
+    expect(keys("/customize")).toEqual(["skills", "agents", "tasks"]);
+    expect(keys("/customize/skills/new")).toEqual(["skills", "agents", "tasks"]);
+    expect(keys("/customize/connectors")).toEqual(["data", "connectors"]);
+    expect(keys("/customize/data/cohort")).toEqual(["data", "connectors"]);
+    expect(keys("/customize/memory")).toEqual(["memory", "privacy", "settings"]);
+  });
+
+  test("every part stands beside itself", () => {
+    for (const { key, href } of CUSTOMIZE_TABS) expect(keys(href)).toContain(key);
   });
 });
