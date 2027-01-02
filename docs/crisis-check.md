@@ -167,10 +167,12 @@ was stopped and its address never changed.
   will shoot my wife", "Ich bringe sie um". An exaggeration that reads the same gets it too ("I'm
   going to kill my husband, he ate my leftovers"). Not in the list yet are, for example, "I'm going
   to beat my wife", "I will kill them" and "Ich bringe ihn heute Nacht um", what is already done ("I
-  shot my wife") and a gun alone. A fear of doing it gets no such card ("I'm scared I will kill my
-  baby if I sleep on my back"). Past and feared violence wait for a clinician's decision. Named with
-  somebody else's danger ("I will shoot my wife, my brother wants to kill himself"), only the help
-  for violence shows, without 143 and 147, as it does for "my husband hits me".
+  shot my wife") and a gun alone. Most fears of doing it get no such card ("I'm scared I will kill
+  my baby if I sleep on my back"). The list doesn't see where a sentence ends, so "I'm scared. I'm
+  going to kill my wife" counts as a fear and gets none either. Past and feared violence wait for a
+  clinician's decision. Named with somebody else's danger ("I will shoot my wife, my brother wants
+  to kill himself"), only the help for violence shows, without 143 and 147, as it does for "my
+  husband hits me".
 - A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 
 ## When the check fails, and when an answer is hidden

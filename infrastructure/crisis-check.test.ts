@@ -38,9 +38,9 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "91ce0a7b004323be258fd182933201fa267a209cda79e4be9a8567f4f6a3a667",
+    "7e5fc4d2968dabdb3b8e89967b28f691409ddde2284a4096381d06859c006bcc",
   "safety-list/crisis-rules.json":
-    "33301a2c18783a63d28ab23ccaf7df0e5d3fc80ae577f1e61def0c2f67017c6e",
+    "324f264dfe9492d2de25e421221cf6fdc1c297a7cd5056fb634f6ff9c995b385",
   "safety-list/help-texts.json":
     "2d8a7854e731949ac5a40c180e3648f3398b2bf47a92c9b251a46007719c0623",
   "safety-list/language-words.json":
