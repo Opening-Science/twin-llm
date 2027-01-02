@@ -16,7 +16,7 @@ describe("parseTwinAnswer additive exports", () => {
     expect(hasSufficientCitedKeys(["oura.sleep.score"])).toBe(true);
   });
 
-  test("four-section parse return shape (v1.1 adds declined and offeredKeyCount)", () => {
+  test("four-section parse return shape (v1.1 adds declined and offeredKeyCount; help since 31 Dec)", () => {
     const parsed = parseTwinAnswer(
       [
         "## Reasoning",
@@ -40,6 +40,7 @@ describe("parseTwinAnswer additive exports", () => {
       "declined",
       "evidenceKeys",
       "hallucinatedKeys",
+      "help",
       "offeredKeyCount",
       "reasoningText",
       "uncertaintyText",

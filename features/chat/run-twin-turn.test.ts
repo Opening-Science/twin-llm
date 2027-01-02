@@ -399,7 +399,60 @@ describe("runTwinTurn", () => {
       },
     });
     const { finish } = await run(model);
-    expect(finish.text).toBe("Looking it up. Done more");
+    expect(finish.text).toBe("Looking it up. \nDone more");
+  });
+
+  /** Steps that each write `texts[i]`; every step but the last ends with a lookup. */
+  const stepsModel = (texts: readonly string[]) => {
+    const calls = { count: 0 };
+    return new MockLanguageModelV4({
+      doStream: async () => {
+        const index = calls.count;
+        calls.count += 1;
+        const words = texts[index] ?? "";
+        const written =
+          words === ""
+            ? []
+            : [
+                { type: "text-start", id: `t${index}` },
+                { type: "text-delta", id: `t${index}`, delta: words },
+                { type: "text-end", id: `t${index}` },
+              ];
+        return index < texts.length - 1
+          ? streamOf([...written, ...toolCall(`c${index}`)])
+          : streamOf([
+              ...written,
+              { type: "finish", finishReason: { unified: "stop", raw: "stop" }, usage },
+            ]);
+      },
+    });
+  };
+
+  test("a help marker opening the step after a lookup starts its own line, so it is found", async () => {
+    const { finish } = await run(stepsModel(["Let me check.", "HELP: 143, 144, 112."]));
+    expect(finish.text).toBe("Let me check.\nHELP: 143, 144, 112.");
+    expect(finish.parsed.help).toBe(true);
+  });
+
+  test("the same with a step of lookups only between them", async () => {
+    const { finish } = await run(
+      stepsModel(["Let me check.", "", "HELP: 143, 144, 112."]),
+    );
+    expect(finish.text).toBe("Let me check.\nHELP: 143, 144, 112.");
+    expect(finish.parsed.help).toBe(true);
+  });
+
+  test("an ordinary answer in two steps with a small-letter help line stays ordinary", async () => {
+    const { finish } = await run(
+      stepsModel([
+        "I'll look up your HbA1c.",
+        "## Answer\nYour HbA1c was 5.4 %.\n- Help: ask your doctor if it rises.",
+      ]),
+    );
+    expect(finish.text).toBe(
+      "I'll look up your HbA1c.\n## Answer\nYour HbA1c was 5.4 %.\n- Help: ask your doctor if it rises.",
+    );
+    expect(finish.parsed.help).toBe(false);
   });
 
   test("Stop keeps the text of earlier steps as well as the one being written", async () => {
@@ -457,7 +510,8 @@ describe("runTwinTurn", () => {
       );
       void result.consumeStream({ onError: () => undefined });
     });
-    expect(stopped.text).toBe("First step. Second");
+    // Live text joins the steps as the stored text does.
+    expect(stopped.text).toBe("First step. \nSecond");
     expect(stopped.toolResults.map((result) => result.toolName)).toEqual(["trend"]);
   });
 

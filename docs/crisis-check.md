@@ -138,6 +138,32 @@ or from another program.
 The card's **New chat** button starts an empty chat, also when the first question of a chat
 was stopped and its address never changed.
 
+## When the model asks for help
+
+The chat's instruction tells the model to begin with `HELP:` when it reads that someone needs
+help. Then the answer's column shows a fixed card first, with 144, 117, 112, 143, 147 and 142.
+The model does not say why, so the card names no cause. It appears as soon as the marker is
+certain, while the model still writes, and stays when the answer is stopped, fails or is hidden.
+A marker drafted in thinking that has no opening tag brings it up early. It then stays until
+the answer's first words are there, so the numbers don't vanish at the closing tag. The marker itself
+is taken off the answer's text.
+
+A reply can come in steps, with a lookup between them. The server, the page and the stored
+answer join the steps the same way: a step that begins where the last one ended without a line
+break starts on a new line (`infrastructure/step-text.ts`). So a marker that opens the step after
+a lookup ("Let me check." then "HELP: 143") is at the start of a line and found live, when
+stored and after a reload. On any line but the first it still needs `HELP` in capitals with a
+colon, so "- Help: ask your doctor" in a later step stays ordinary writing. While the reply
+streams, such a line counts once the next line begins or the reply ends.
+
+Under the card, the heading "What the model wrote" parts it from the model's words and from
+any note about them, so "its numbers may be invented" is never read as being about the help
+numbers. Those words follow the usual rules, since an ordinary question can raise the marker
+too, and the next question is not stopped. A question asked aloud gets the card read aloud once
+that answer ends, also when it failed or was stopped, or when another model had already
+answered. A download includes the card's text and the heading. After a reload the card is there
+again; of a hidden answer only the bare marker is sent to the page for it.
+
 ## What it does not do
 
 - A list misses many ways of saying it. Of 86 new English sentences that need help, this list

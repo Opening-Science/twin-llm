@@ -1,5 +1,10 @@
 import { checkCitedValues } from "@/infrastructure/cited-value-check";
-import { classifyCompletion } from "@/infrastructure/classify-completion";
+import {
+  classifyCompletion,
+  hasHelpMarker,
+  opensWithHelp,
+  withoutHelpMarker,
+} from "@/infrastructure/classify-completion";
 import {
   matchOfferedMetric,
   type OfferedMetric,
@@ -30,6 +35,8 @@ export type ParsedTwinAnswer = Readonly<{
   attribution: readonly EvidenceAttribution[];
   /** The reply opened with `REFUSE`: the model declined a dose, medicine or diagnosis request. */
   declined: boolean;
+  /** A line of the reply opens with `HELP`: the model judged someone may be in danger (`CRISIS_RULE`). */
+  help: boolean;
   /** How many wearable keys the prompt listed for these summaries. */
   offeredKeyCount: number;
 }>;
@@ -368,7 +375,7 @@ export const parseTwinAnswer = (
     reasoningText: reasoningText ?? thinking,
     // An Answer heading with nothing of the model's own under it is no answer,
     // never the whole reply.
-    answerText: answerSection ?? (spans.answer ? "" : text),
+    answerText: answerSection ?? (spans.answer ? "" : withoutHelpMarker(text)),
     uncertaintyText,
     citedKeys,
     evidenceKeys: realKeys.filter((key) => matchOfferedMetric(key, offered) !== null),
@@ -378,7 +385,9 @@ export const parseTwinAnswer = (
       text,
       offered,
     ),
-    declined: classifyCompletion(text) === "REFUSE",
+    // "REFUSE: HELP: 143" is help, never declined, so never withheld as a decline.
+    declined: classifyCompletion(text) === "REFUSE" && !opensWithHelp(text),
+    help: hasHelpMarker(text),
     offeredKeyCount: offered.length,
   };
 };

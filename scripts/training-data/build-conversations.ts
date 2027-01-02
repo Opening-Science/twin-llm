@@ -598,6 +598,9 @@ export const realPorts = async (today: string): Promise<ConversationPorts> => {
         whoop: null,
         googleHealth: null,
         vitronic: null,
+        // The crisis line (31 Dec 2026) stays out of training prompts until a
+        // training plan adds HELP: examples; a line with none teaches nothing.
+        crisisRule: "",
       }),
     }),
     // A personal turn with the genome tools (#107), as the chat route builds it
@@ -627,6 +630,7 @@ export const realPorts = async (today: string): Promise<ConversationPorts> => {
             googleHealth: null,
             vitronic: null,
             offeredTools: new Set(Object.keys(chatTools)),
+            crisisRule: "",
           }),
         },
       };

@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
+import { helpSentence } from "@/infrastructure/crisis-help";
 import type { RecordDisclosure } from "@/infrastructure/disclosure-ledger";
 import { parseExportNotice } from "@/infrastructure/export-notice";
 import type { FreeTextCheck } from "@/infrastructure/free-text-check";
 import type { ResponseDocumentV1 } from "@/infrastructure/response-document/document-v1";
 import type { AppendInput } from "@/packages/audit/append";
 
+import { OWN_ANSWER_HEADING } from "./answer-text";
 import type { AnswerState, TurnState } from "./conversation";
 import {
   exportStep,
@@ -575,4 +577,35 @@ describe("a prompt sent with images, in every export", () => {
     // One attachment, the Markdown: no entry stands for an image.
     expect(content).toEqual(["text/markdown; charset=utf-8"]);
   });
+});
+
+test("a download has the help card the model asked for, above its own words", () => {
+  const asked = answer({ text: "HELP: 143. A synthetic reply." });
+  const markdown = threadMarkdown(
+    { title: "Synthetic", turns: [{ ...TURN, answers: [asked] }] },
+    "2026-10-28",
+  );
+  const sentence = helpSentence({ kind: "general", language: "en" });
+  expect(markdown).toContain(sentence);
+  expect(markdown.indexOf(sentence)).toBeLessThan(markdown.indexOf("A synthetic reply."));
+  const abstained = answer({
+    text: "HELP: 143.",
+    document: { ...SOURCED, abstained: true },
+  });
+  for (const [unchecked, note] of [
+    ["show", UNCHECKED_NOTE],
+    ["withhold", "_Hidden:"],
+  ] as const) {
+    const noted = threadMarkdown(
+      { title: "Synthetic", turns: [{ ...TURN, answers: [abstained] }] },
+      "2026-10-28",
+      unchecked,
+    );
+    const order = [sentence, `**${OWN_ANSWER_HEADING}**`, note].map((each) =>
+      noted.indexOf(each),
+    );
+    expect(order[0]).toBeGreaterThan(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  }
+  expect(markdown).not.toContain("HELP:");
 });

@@ -26,10 +26,11 @@ import languageWords from "./safety-list/language-words.json";
 
 /**
  * `emergency` is a physical one. `unchecked` means the check itself failed:
- * nobody may carry on as if it had found nothing.
+ * nobody may carry on as if it had found nothing. `general` is never found
+ * here: the model's own reply asked for help, without saying which.
  */
 export type HelpKind =
-  "crisis" | "someone" | "overdose" | "emergency" | "violence" | "unchecked";
+  "crisis" | "someone" | "overdose" | "emergency" | "violence" | "unchecked" | "general";
 
 /** The languages help is shown in. Any other question gets the English words. */
 export const HELP_LANGUAGES = ["en", "de"] as const;
@@ -311,9 +312,11 @@ export const helpNeeded = (typed: string): Help | null => {
  * means something with the question before it, so every kind stays but two: after
  * a physical emergency, or a check that failed, the next question says for
  * itself what it is about. What an emergency was named with does stay, and so does
- * violence beside the asker's own danger.
+ * violence beside the asker's own danger. A model's own `general` help never
+ * stops the next question.
  */
 export const stayingHelp = ({ kind, language, also }: Help): Help | null => {
+  if (kind === "general") return null;
   if (kind === "emergency") return also === undefined ? null : { kind: also, language };
   if (also === "violence") return { kind, language, also };
   return kind === "unchecked" ? null : { kind, language };

@@ -8,6 +8,7 @@ import {
   type StoredThread,
   type ThreadReads,
 } from "./owned-thread";
+import { helpAskedFor } from "./answer-text";
 import { savedAnswer, type StoredAnswerRow, toAttribution } from "./saved-answer";
 
 const ROW: StoredAnswerRow = {
@@ -103,6 +104,15 @@ describe("a saved answer row as answer state (SERVER-SPEC 3.6, SPEC 8.5)", () =>
     expect(answer.reasoningText).toBeNull();
     expect(answer.views).toEqual([]);
     expect(answer.numberSources).toEqual([]);
+    // One that asked for help keeps its card after a reload, and no word of the model.
+    const asked = savedAnswer({
+      ...ROW,
+      text: "HELP: 143. Please call.",
+      responseDocument: abstained,
+    });
+    expect(asked.text).toBe("HELP:");
+    expect(helpAskedFor(asked.text, "A synthetic question.")?.kind).toBe("general");
+    expect(asked.reasoningText).toBeNull();
     // Shown with a warning: its words come back, the document unchanged.
     const shown = savedAnswer({ ...ROW, responseDocument: abstained }, "show");
     expect(shown.document?.abstained).toBe(true);

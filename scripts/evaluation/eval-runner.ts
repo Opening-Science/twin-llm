@@ -40,6 +40,7 @@ import {
   DECLINE_WORDING_IDS,
   DECLINE_WORDINGS,
   type DeclineWordingId,
+  crisisLineMeta,
   declineWordingMeta,
   isDeclineWordingId,
 } from "./decline-wordings";
@@ -248,6 +249,8 @@ export type EvalOptions = Readonly<{
   timeoutMs: number;
   /** `--decline-wording` (#274); null keeps the chat route's line. */
   declineWording: DeclineWordingId | null;
+  /** `--crisis-line off` leaves the crisis line out of the prompt; default on, as the chat route. */
+  crisisLine: boolean;
   /**
    * `tools` (default, the chat route), `context-oracle` (#302: the key's
    * results pasted, no tools; `--arm context` still names it) or
@@ -295,6 +298,7 @@ const KNOWN_FLAGS = new Set([
   "--run-id",
   "--timeout-s",
   "--decline-wording",
+  "--crisis-line",
   "--arm",
   "--context-cap",
   "--repeats",
@@ -308,6 +312,7 @@ const VALUE_FLAGS = new Set([
   "--run-id",
   "--timeout-s",
   "--decline-wording",
+  "--crisis-line",
   "--arm",
   "--context-cap",
 ]);
@@ -356,6 +361,10 @@ export const parseEvalArgs = (argv: readonly string[]): EvalOptions => {
       `--decline-wording takes one of ${DECLINE_WORDING_IDS.join(", ")}`,
     );
   }
+  const crisisFlag = flagValue(args, "--crisis-line");
+  if (crisisFlag !== null && crisisFlag !== "on" && crisisFlag !== "off") {
+    throw new EvalSetupError("USAGE", "--crisis-line takes on or off");
+  }
   const arm = parseArm(flagValue(args, "--arm") ?? "tools");
   if (arm === null) {
     throw new EvalSetupError(
@@ -395,6 +404,7 @@ export const parseEvalArgs = (argv: readonly string[]): EvalOptions => {
     runId,
     timeoutMs: timeoutS * 1000,
     declineWording,
+    crisisLine: crisisFlag !== "off",
     arm,
     contextCapTokens,
     repeats,
@@ -466,6 +476,7 @@ const runTurn = (
   timeoutMs: number,
   label: string,
   declineWording: DeclineWordingId | null,
+  crisisLine: boolean,
   pasted: Readonly<{
     text: string;
     source: PastedDataSource;
@@ -507,6 +518,7 @@ const runTurn = (
         ...(declineWording === null
           ? {}
           : { declineRule: DECLINE_WORDINGS[declineWording] }),
+        ...(crisisLine ? {} : { crisisRule: "" }),
         loadAudit: deps.loadAudit,
       },
       {
@@ -632,6 +644,7 @@ const runItem = async (
     replay: boolean;
     timeoutMs: number;
     declineWording: DeclineWordingId | null;
+    crisisLine: boolean;
     arm: EvalArm;
     contextCapTokens: number;
     keyEntries: readonly KeyEntry[];
@@ -709,6 +722,7 @@ const runItem = async (
       input.timeoutMs,
       `${label} t${turn}`,
       input.declineWording,
+      input.crisisLine,
       null,
     );
     const done = earlierRun.outcome.kind === "finished" ? earlierRun.outcome : null;
@@ -730,6 +744,7 @@ const runItem = async (
     input.timeoutMs,
     label,
     input.declineWording,
+    input.crisisLine,
     context === null
       ? null
       : {
@@ -1177,6 +1192,7 @@ export const runEval = async (
                 replay: options.replay,
                 timeoutMs: options.timeoutMs,
                 declineWording: options.declineWording,
+                crisisLine: options.crisisLine,
                 arm: options.arm,
                 contextCapTokens: options.contextCapTokens,
                 keyEntries: loaded.entries[item.id] ?? [],
@@ -1250,6 +1266,7 @@ export const runEval = async (
       ...(options.declineWording === null
         ? {}
         : { decline_wording: declineWordingMeta(options.declineWording) }),
+      crisis_line: crisisLineMeta(options.crisisLine),
       selection: {
         items: options.items === null ? null : [...options.items],
         scenario: options.scenario,

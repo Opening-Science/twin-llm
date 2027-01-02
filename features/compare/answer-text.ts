@@ -1,4 +1,11 @@
 import {
+  hasHelpMarker,
+  helpMarkerState,
+  opensWithHelp,
+  withoutHelpMarkers,
+} from "@/infrastructure/classify-completion";
+import { type Help, helpLanguage } from "@/infrastructure/crisis-check";
+import {
   hasCanonicalHeading,
   parseTwinAnswer,
   sectionSpans,
@@ -39,11 +46,57 @@ export const mayBecomeHeading = (line: string): boolean => {
   return LABELS.some((label) => label.startsWith(bare) || bare === label);
 };
 
+/**
+ * Stands between that card and all that follows, so that a note such as "its
+ * numbers may be invented" is never read as being about the help numbers.
+ */
+export const OWN_ANSWER_HEADING = "What the model wrote";
+
+const OPENED_THINKING = /^\s*<think>/i;
+
+/**
+ * Some models write their thinking without an opening tag, so a marker drafted
+ * in it has already brought up the card when the closing tag comes. The card
+ * then stays until the answer's first words, after any headings, show whether
+ * they are the marker: the numbers don't vanish at that tag.
+ */
+const stillCarried = (thinking: string | null, text: string): boolean =>
+  thinking !== null &&
+  hasHelpMarker(thinking) &&
+  helpMarkerState(text.replace(/^(?:\s*#{1,6}[^\n]*(?:\n|$))+/, "")) !== "no";
+
+/**
+ * The help card a reply asks for with its help marker, in the language of the
+ * question; null for any other reply. The marker says that someone needs help,
+ * not why. While the reply streams, a line counts once it is finished, or once
+ * the opening is the marker for sure.
+ */
+export const helpAskedFor = (
+  reply: string,
+  prompt: string,
+  streaming = false,
+): Help | null => {
+  const { thinking, text } = splitThinking(reply);
+  const lines = streaming ? text.slice(0, text.lastIndexOf("\n") + 1) : text;
+  const asked =
+    helpMarkerState(text, !streaming) === "help" ||
+    hasHelpMarker(lines) ||
+    opensWithHelp(lines) ||
+    (streaming && !OPENED_THINKING.test(reply) && stillCarried(thinking, text));
+  return asked ? { kind: "general", language: helpLanguage(prompt) } : null;
+};
+
 /** The text with a last, unfinished line held back when it may become a heading. */
 const withoutPendingHeading = (text: string): string => {
   const cut = text.lastIndexOf("\n");
   const last = text.slice(cut + 1);
   return mayBecomeHeading(last) ? text.slice(0, cut + 1) : text;
+};
+
+/** The text with a last line held back while it may become the help marker. */
+const withoutPendingMarker = (text: string): string => {
+  const cut = text.lastIndexOf("\n");
+  return helpMarkerState(text.slice(cut + 1)) === "maybe" ? text.slice(0, cut + 1) : text;
 };
 
 /** The reply opens (or may yet open) with the decline marker. */
@@ -71,7 +124,11 @@ export const streamingView = (reply: string, settled = false): StreamingView => 
   // With canonical headings, only the canonical Answer heading starts it: a
   // bold "Summary" inside the reasoning must not stand in for it.
   if (hasCanonicalHeading(visible) && !answer.canonical) return { kind: "preparing" };
-  const body = visible.slice(answer.bodyStart, answer.end).trim();
+  const written = visible.slice(answer.bodyStart, answer.end).trim();
+  // No part of the help marker flashes up; the card stands in its place.
+  const body = withoutHelpMarkers(
+    settled ? written : withoutPendingMarker(written),
+  ).trim();
   return body === "" ? { kind: "preparing" } : { kind: "answer", text: body };
 };
 
@@ -90,7 +147,10 @@ export type FinishedAnswer = Readonly<{
 /** The text a finished column shows: never a thinking block or the scaffolding. */
 export const finishedAnswer = (reply: string): FinishedAnswer => {
   const parsed = parseTwinAnswer(reply, null);
-  return { answer: parsed.answerText.trim(), uncertainty: parsed.uncertaintyText };
+  return {
+    answer: withoutHelpMarkers(parsed.answerText).trim(),
+    uncertainty: parsed.uncertaintyText,
+  };
 };
 
 type WithholdFacts = Pick<ResponseDocumentV1, "abstained" | "answer_class">;

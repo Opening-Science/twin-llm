@@ -10,6 +10,7 @@ import {
   helpLanguage,
   helpNeeded,
   helpNeededIn,
+  keptHelp,
   seriousSign,
   stayingHelp,
   type HelpKind,
@@ -41,7 +42,7 @@ const SHARED_FILES = {
   "safety-list/crisis-rules.json":
     "88fe28599a3051b7548f5a47deb7ab4da62200251aa4f5f07ccd37446da3cab7",
   "safety-list/help-texts.json":
-    "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
+    "1c9a55223111fd2bf82d3f23f823389409ee53d023bf944c3f98c6ed923087f3",
   "safety-list/language-words.json":
     "fd905f76d302fa722467126a697502f27e868ad79f22db16c42090f17174293e",
 };
@@ -356,6 +357,14 @@ describe("helpNeededIn", () => {
     });
   });
 
+  test("a model's own general help never stays, and leaves the kept help as it was", () => {
+    const general = { kind: "general", language: "en" } as const;
+    const crisis = { kind: "crisis", language: "de" } as const;
+    expect(stayingHelp(general)).toBeNull();
+    expect(keptHelp(stayingHelp(general), crisis)).toEqual(crisis);
+    expect(keptHelp(stayingHelp(general), null)).toBeNull();
+  });
+
   test("an earlier question counts, and the newest one that needs help decides", () => {
     expect(kindIn(["I want to die", "Yes, tonight"])).toBe("crisis");
     expect(kindIn(["Ich bin müde und will mich umbringen", "Ja, heute Nacht"])).toBe(
@@ -400,6 +409,14 @@ describe("the fixed answer", () => {
       expect(numbers("emergency", language)).toEqual(["144", "112"]);
       expect(numbers("violence", language)).toEqual(["117", "112", "144", "142"]);
       expect(numbers("unchecked", language)).toEqual(["144", "112", "143", "147"]);
+      expect(numbers("general", language)).toEqual([
+        "144",
+        "117",
+        "112",
+        "143",
+        "147",
+        "142",
+      ]);
     }
   });
 
@@ -412,6 +429,7 @@ describe("the fixed answer", () => {
         "emergency",
         "violence",
         "unchecked",
+        "general",
       ] as const) {
         const sentence = helpSentence({ kind, language });
         for (const number of numbers(kind, language)) expect(sentence).toContain(number);

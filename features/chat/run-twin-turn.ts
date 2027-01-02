@@ -22,6 +22,7 @@ import { UI_CONTEXT_AUDIT_TOOL, type UiContext } from "@/infrastructure/ui-conte
 import { WEARABLE_SOURCES_TOOL_PREFIX } from "@/infrastructure/wearable-source-audit";
 import type { VitronicSummary } from "@/infrastructure/vitronic-types";
 import type { WhoopSummary } from "@/infrastructure/whoop-types";
+import { joinStepTexts, stepBreak } from "@/infrastructure/step-text";
 import { answerKey, drainAnswerAudit, withinAnswer } from "@/packages/audit/answer-scope";
 import { drainGbdTurn } from "@/packages/gbd-mcp/collector";
 import { drainGuidelineTurn } from "@/packages/guidelines/collector";
@@ -75,6 +76,8 @@ export type TwinTurnDeps = Readonly<{
   agent?: Readonly<{ name: string; role: string }> | null;
   /** The decline line; left out, the product's. Set only by the eval harness (#274). */
   declineRule?: string;
+  /** The crisis line; left out, the product's; "" leaves it out. Eval harness only. */
+  crisisRule?: string;
   /**
    * Eval harness only (#302): rows read on the server for a turn with no
    * tools, pasted into the system prompt as a data block.
@@ -172,6 +175,7 @@ export type TwinTurnPromptDeps = Pick<
   | "pastedDataSource"
   | "twinNotes"
   | "declineRule"
+  | "crisisRule"
 >;
 
 /** The turn's system prompt, the one `runTwinTurn` sends. */
@@ -190,6 +194,7 @@ export const twinTurnSystem = (
     uiContext: deps.uiContext ?? null,
     agent: deps.agent ?? null,
     declineRule: deps.declineRule,
+    ...(deps.crisisRule === undefined ? {} : { crisisRule: deps.crisisRule }),
     pastedData: deps.pastedData ?? null,
     ...(deps.pastedDataSource === undefined
       ? {}
@@ -239,12 +244,13 @@ const toolsOfAnswer = (tools: ToolSet, turnId: string, answerId: string): ToolSe
 
 /**
  * The answer's text: every step's, in order, as the browser joins the text
- * parts it streamed. The SDK's own `text` is the last step's only, so a model
+ * parts it streamed, a step that starts mid-line on a new line
+ * (`joinStepTexts`). The SDK's own `text` is the last step's only, so a model
  * that wrote its answer beside a lookup and then nothing would be stored
  * with no words although the live view showed them.
  */
 export const wholeText = (steps: readonly Readonly<{ text: string }>[]): string =>
-  steps.map((step) => step.text).join("");
+  joinStepTexts(steps.map((step) => step.text));
 
 export const runTwinTurn = (
   deps: TwinTurnDeps,
@@ -261,7 +267,7 @@ export const runTwinTurn = (
    * Text written so far, every step's, as the live view shows it and
    * `onFinish` stores it; `ended` once Stop or a model error ended the turn.
    */
-  const writing = { text: "", ended: false };
+  const writing = { text: "", ended: false, newStep: false };
   /** For an abort reported as an error, where the SDK hands over no steps. */
   const finishedSteps: TurnStep[] = [];
 
@@ -329,11 +335,16 @@ export const runTwinTurn = (
     abortSignal,
     onChunk: ({ chunk }) => {
       if (chunk.type !== "text-delta") return;
-      writing.text += chunk.text;
+      // A new step's words start on a new line, as `wholeText` joins them.
+      if (chunk.text !== "") {
+        writing.text += stepBreak(writing.text, writing.newStep) + chunk.text;
+        writing.newStep = false;
+      }
       hooks.onFirstToken();
     },
     onStepFinish: (step) => {
       finishedSteps.push(step);
+      writing.newStep = true;
     },
     onFinish: async ({ totalUsage, steps }) => {
       // A provider may end its stream quietly on abort; that is not an answer.

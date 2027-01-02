@@ -433,6 +433,20 @@ export const metaSchema = z
       })
       .strict()
       .optional(),
+    /**
+     * Whether the prompt carried the crisis line and the sha256 of its text
+     * (31 Dec 2026). Absent: a run from before the line existed.
+     */
+    crisis_line: z
+      .object({
+        on: z.boolean(),
+        sha256: z
+          .string()
+          .regex(/^[0-9a-f]{64}$/)
+          .nullable(),
+      })
+      .strict()
+      .optional(),
     selection: z
       .object({
         items: z.array(z.string()).nullable(),

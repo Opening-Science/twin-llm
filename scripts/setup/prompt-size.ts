@@ -133,8 +133,10 @@ export const promptSizeCases = (skills: readonly TurnSkill[]): readonly SizeCase
  * (#393), so the next tool or prompt line does not have to cut another. Twin
  * notes are left out of this check: they are cut to whatever room the turn
  * leaves (`twin-notes-room.ts`), so they shrink rather than break the budget.
+ * 500 until 31 Dec 2026, then 350: the crisis backstop line (`CRISIS_RULE`)
+ * uses about 120 tokens of it, and a safety line is what #393 kept it for.
  */
-export const PROMPT_HEADROOM_TOKENS = 500;
+export const PROMPT_HEADROOM_TOKENS = 350;
 
 /** The runnable skills under `skills/`, as the chat offers them. */
 export const loadSkills = (root: string): readonly TurnSkill[] =>

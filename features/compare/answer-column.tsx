@@ -19,8 +19,10 @@ import { type ModelChoices, mayChangeModel } from "./change-model";
 import { ChangeModelPicker } from "./change-model-picker";
 import {
   finishedAnswer,
+  helpAskedFor,
   isUnchecked,
   isWithheld,
+  OWN_ANSWER_HEADING,
   silentAnswerLine,
   stoppedAnswerText,
   streamingView,
@@ -151,6 +153,11 @@ export const AnswerColumn = ({
       : null;
   const showTrace = tools.length > 0 || numberCheck !== null;
 
+  // The model asked for help itself. Its card stands whatever the setting for
+  // answers with no lookup; the model's own words stay below it, if shown.
+  const askedFor =
+    answer.refusal === undefined ? helpAskedFor(answer.text, prompt, streaming) : null;
+
   const live = streaming ? streamingView(answer.text) : null;
   const viewProps = {
     answerId: answer.id,
@@ -250,6 +257,7 @@ export const AnswerColumn = ({
     }
 
     if (withheld) {
+      if (askedFor !== null) return null;
       const language = helpLanguage(prompt);
       return (
         <p
@@ -263,6 +271,7 @@ export const AnswerColumn = ({
     }
     const text = finishedAnswer(answer.text).answer;
     if (text === "") {
+      if (askedFor !== null) return null;
       return (
         <p className="text-muted-foreground text-sm">{silentAnswerLine(tools.length)}</p>
       );
@@ -318,6 +327,11 @@ export const AnswerColumn = ({
       />
     ) : null;
 
+  const nothingBelow =
+    complete && answer.stopped !== true && !showTrace && panel === null && !withheld
+      ? finishedAnswer(answer.text).answer === ""
+      : false;
+
   return (
     <section
       aria-labelledby={headingId}
@@ -340,6 +354,10 @@ export const AnswerColumn = ({
           {IMAGES_NOT_SEEN_NOTE}
         </p>
       ) : null}
+      {askedFor === null ? null : <HelpBody help={askedFor} />}
+      {askedFor === null || nothingBelow ? null : (
+        <p className="border-t pt-4 text-sm font-medium">{OWN_ANSWER_HEADING}</p>
+      )}
       {showTrace ? (
         <ToolSteps
           prefix={prefix}

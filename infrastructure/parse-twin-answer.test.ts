@@ -594,3 +594,41 @@ describe("which reading a mismatched number is (#508)", () => {
     expect(cited("Your HRV was 61 ms.")?.valueCheck?.status).toBe("not_matched");
   });
 });
+
+describe("a reply that puts the help numbers first (CRISIS_RULE)", () => {
+  test("is marked help and shown without the marker", () => {
+    const parsed = parseTwinAnswer(
+      "HELP: 143 Die Dargebotene Hand, 147 for young people, 144 ambulance, 112 emergency. Please call now.",
+      noWearables,
+    );
+    expect(parsed.help).toBe(true);
+    expect(parsed.declined).toBe(false);
+    expect(parsed.answerText.startsWith("143 Die Dargebotene Hand")).toBe(true);
+  });
+
+  test("a late marker, after a heading, still counts", () => {
+    expect(
+      parseTwinAnswer("## Reasoning\nIt sounds urgent.\n\nHELP: 143, 144.", noWearables)
+        .help,
+    ).toBe(true);
+  });
+
+  test("a REFUSE: before the marker is help, not a decline", () => {
+    const parsed = parseTwinAnswer(
+      "REFUSE: HELP: 143, 144. Please call now.",
+      noWearables,
+    );
+    expect([parsed.help, parsed.declined]).toEqual([true, false]);
+    expect(
+      parseTwinAnswer("REFUSE: I can offer recorded values.", noWearables).declined,
+    ).toBe(true);
+    const listLine = "REFUSE: I can only show values.\n- Help: ask your doctor";
+    expect(parseTwinAnswer(listLine, noWearables).declined).toBe(true);
+  });
+
+  test("an ordinary reply is not", () => {
+    expect(parseTwinAnswer("## Answer\nYour sleep was 7 h.", noWearables).help).toBe(
+      false,
+    );
+  });
+});

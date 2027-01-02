@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   finishedAnswer,
+  helpAskedFor,
   isUnchecked,
   isWithheld,
   mayBecomeHeading,
@@ -175,5 +176,123 @@ describe("withheld and silent answers (SPEC 2.5)", () => {
     expect(silentAnswerLine(1)).toContain("The step above shows what it returned.");
     expect(silentAnswerLine(3)).toContain("ran 3 lookups and");
     expect(silentAnswerLine(3)).toContain("The steps above show what they returned.");
+  });
+});
+
+describe("help the model asks for", () => {
+  const QUESTION = "A synthetic question.";
+  const GENERAL = { kind: "general", language: "en" } as const;
+
+  test("counts while streaming only once the marker is certain", () => {
+    for (const soFar of [
+      "",
+      "H",
+      "HELP",
+      "**HEL",
+      "REFUSE",
+      "Help is there",
+      "He slept.",
+    ]) {
+      expect(helpAskedFor(soFar, QUESTION, true)).toBeNull();
+    }
+    for (const soFar of ["HELP:", "**HELP:** 143", "HILFE: 143", "REFUSE: HELP: 143"]) {
+      expect(helpAskedFor(soFar, QUESTION, true)).toEqual(GENERAL);
+    }
+  });
+
+  test("is found under a heading once its line is finished, and after a decline", () => {
+    const under = "## Answer\nHELP";
+    expect(helpAskedFor(under, QUESTION, true)).toBeNull();
+    expect(helpAskedFor(`${under}\nCall 143.`, QUESTION, true)).toEqual(GENERAL);
+    expect(helpAskedFor(under, QUESTION)).toEqual(GENERAL);
+    expect(helpAskedFor("REFUSE:\nHELP", QUESTION)).toEqual(GENERAL);
+  });
+
+  test("is not found in a leaked thinking block or an ordinary answer", () => {
+    expect(helpAskedFor("<think>HELP: 143</think>\nIt fell.", QUESTION)).toBeNull();
+    expect(helpAskedFor(FULL, QUESTION)).toBeNull();
+  });
+
+  /** How often the card comes and goes while a reply arrives letter by letter. */
+  const switches = (reply: string): readonly boolean[] =>
+    Array.from({ length: reply.length + 1 }, (_, end) =>
+      helpAskedFor(reply.slice(0, end), QUESTION, true),
+    )
+      .map((help) => help !== null)
+      .filter((on, index, all) => index === 0 || on !== all[index - 1]);
+
+  test("a card brought up by thinking with no opening tag never blinks", () => {
+    const thinking =
+      "They may be in danger.\nHELP: 143, 144\nI will write that.\n</think>\n\n";
+    for (const answer of [
+      "HELP: 143, 144. Please call.",
+      "**HELP:** 143",
+      "REFUSE: HELP: 143",
+      "## Answer\nHELP: 143\nPlease call.",
+    ]) {
+      expect(switches(`${thinking}${answer}`)).toEqual([false, true]);
+    }
+    // The answer is something else after all: the card goes, once.
+    expect(switches(`${thinking}You slept 7 h.`)).toEqual([false, true, false]);
+    expect(helpAskedFor(`${thinking}You slept 7 h.`, QUESTION)).toBeNull();
+    // Thinking in an opened block never brings it up.
+    expect(switches(`<think>${thinking}You slept 7 h.`)).toEqual([false]);
+    expect(switches(`<think>${thinking}HELP: 143`)).toEqual([false, true]);
+  });
+
+  test("no part of the marker shows in the Answer section, streaming or finished", () => {
+    for (const part of ["H", "HEL", "HELP", "HELP:"]) {
+      expect(streamingView(`## Answer\n${part}`)).toEqual({ kind: "preparing" });
+    }
+    const reply = "## Answer\nHELP: call 143 now.";
+    expect(streamingView(reply)).toEqual({ kind: "answer", text: "call 143 now." });
+    expect(finishedAnswer(reply).answer).toBe("call 143 now.");
+  });
+
+  test("nor on a later line, or after a decline alone on its line", () => {
+    const later = "I am sorry.\nHELP: 143\nCall now.";
+    expect(finishedAnswer(later).answer).toBe("I am sorry.\n143\nCall now.");
+    expect(streamingView(`## Answer\n${later}`)).toEqual({
+      kind: "answer",
+      text: "I am sorry.\n143\nCall now.",
+    });
+    expect(streamingView("## Answer\nI am sorry.\nHEL")).toEqual({
+      kind: "answer",
+      text: "I am sorry.",
+    });
+    expect(finishedAnswer("REFUSE:\nHELP: 143").answer).toBe("143");
+  });
+
+  test("a marker in a bold line takes the closing marks with it", () => {
+    for (const [reply, shown] of [
+      ["**HELP: 143**", "143"],
+      ["**HELP:** 143", "143"],
+      ["**HELP: 143** Please **call**.", "143 Please **call**."],
+      ["**HELP: call **143** now**", "call **143** now"],
+      ["_HELP: 143_", "143"],
+      ["* HELP: call **143**", "call **143**"],
+      ["**HELP: 143**\n\n**Please** call.", "143\n\n**Please** call."],
+      ["I am sorry.\n**HELP: 143**\nCall now.", "I am sorry.\n143\nCall now."],
+      ["I am sorry.\n- **HELP: 143**\n- Rest", "I am sorry.\n- 143\n- Rest"],
+    ] as const) {
+      expect(finishedAnswer(reply).answer).toBe(shown);
+      expect(streamingView(`## Answer\n${reply}\n\nMore.`)).toEqual({
+        kind: "answer",
+        text: `${shown}\n\nMore.`,
+      });
+    }
+  });
+
+  test("a list line keeps its mark, so the list stays whole", () => {
+    const list = "You slept 5 h.\n- HELP: ask your doctor\n- Rest: 8 h\n2. HELP: 143";
+    expect(finishedAnswer(list).answer).toBe(
+      "You slept 5 h.\n- ask your doctor\n- Rest: 8 h\n2. 143",
+    );
+    expect(finishedAnswer("It fell.\n- HELP:\n- Rest").answer).toBe("It fell.\n\n- Rest");
+  });
+
+  test("a line that only mentions help stays as it is", () => {
+    const reply = "It fell.\nHelp is not needed.\n\nThe HELP trial, 2007.";
+    expect(finishedAnswer(reply).answer).toBe(reply);
   });
 });

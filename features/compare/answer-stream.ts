@@ -36,6 +36,7 @@ import type { ResponseDocumentV1 } from "@/infrastructure/response-document/docu
 import { toResponseDocument } from "@/infrastructure/response-document/parse";
 import { isSkillRefusalCode } from "@/infrastructure/skill-gate";
 import type { UiContext } from "@/infrastructure/ui-context";
+import { joinStepTexts } from "@/infrastructure/step-text";
 
 import type { ToolCard } from "./conversation";
 import { toolCardsOf, toolNameOf } from "./tool-cards";
@@ -204,8 +205,22 @@ export const metadataOf = (value: unknown): Metadata | null =>
 
 type Part = UIMessage["parts"][number];
 
-const textOf = (parts: readonly Part[]): string =>
-  parts.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("");
+/**
+ * The text parts, each step's joined as the server joins them (`wholeText`):
+ * a step that starts mid-line starts on a new line, so a help marker opening a
+ * later step is found here live and after a reload from the stored text.
+ */
+export const textOf = (parts: readonly Part[]): string =>
+  joinStepTexts(
+    parts.reduce<string[]>((steps, part) => {
+      if (part.type === "step-start") return [...steps, ""];
+      if (part.type !== "text") return steps;
+      const last = steps.length - 1;
+      return last < 0
+        ? [part.text]
+        : [...steps.slice(0, last), `${steps[last] ?? ""}${part.text}`];
+    }, []),
+  );
 
 const finishedToolParts = (parts: readonly Part[]): NumberSourcePart[] =>
   parts.flatMap((part) => {

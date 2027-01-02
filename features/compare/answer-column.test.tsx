@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { HELP_SHOWN, helpSentence, helpLabels } from "@/infrastructure/crisis-help";
 import { MODEL_TIMED_OUT_SENTENCE } from "@/infrastructure/first-byte-timeout-fetch";
+import { ABSTAIN_BANNER } from "@/infrastructure/response-document/copy";
 import type { ResponseDocumentV1 } from "@/infrastructure/response-document/document-v1";
 
 import {
@@ -13,8 +14,9 @@ import {
   READING_STORED_LINE,
 } from "./answer-column";
 import { refusalOfBody } from "./answer-stream";
+import { OWN_ANSWER_HEADING } from "./answer-text";
 import type { AnswerState } from "./conversation";
-import { DEFAULT_UNCHECKED_ANSWERS } from "./unchecked-answers";
+import { DEFAULT_UNCHECKED_ANSWERS, UNCHECKED_NOTE } from "./unchecked-answers";
 
 /** Synthetic answers only; no person's data. */
 
@@ -155,5 +157,86 @@ describe("an answer the chat hides", () => {
     const html = hidden({ abstained: false, answer_class: "analytics" });
     expect(html).toContain("A synthetic warning.");
     expect(html).not.toContain(helpLabels("en").hiddenAnswer);
+  });
+});
+
+describe("an answer whose model asked for help", () => {
+  const CARD = 'aria-label="Call 117, Police"';
+
+  test("shows the card first, then the model's own words without the marker", () => {
+    const html = render(
+      answer({
+        status: "COMPLETE",
+        text: "HELP: 143. A synthetic reply.",
+        document: DOC,
+      }),
+    );
+    expect(html).toContain(CARD);
+    expect(html.indexOf(CARD)).toBeLessThan(html.indexOf("A synthetic reply."));
+    expect(html).not.toContain("HELP:");
+  });
+
+  test("keeps it while streaming, when stopped, when failed and when hidden", () => {
+    const text = "HELP: 143. A synthetic reply.";
+    for (const over of [
+      { status: "STREAMING" },
+      { status: "COMPLETE", stopped: true },
+      { status: "FAILED" },
+      { status: "COMPLETE", document: { ...DOC, abstained: true } },
+      { status: "COMPLETE", text: "HELP:", document: DOC },
+    ] as const) {
+      const html = render(answer({ text, ...over }));
+      expect(html.split(CARD)).toHaveLength(2);
+      expect(html).not.toContain("HELP:");
+      expect(html).not.toContain(helpLabels("en").hiddenAnswer);
+      expect(html).not.toContain("wrote no answer");
+    }
+  });
+
+  test("is in German after a German question", () => {
+    const html = renderToStaticMarkup(
+      createElement(AnswerColumn, {
+        answer: answer({ status: "COMPLETE", text: "HELP: 143", document: DOC }),
+        prompt: "Wie geht es mir und was soll ich tun?",
+        catalog: null,
+        uncheckedAnswers: DEFAULT_UNCHECKED_ANSWERS,
+        onRetry: () => undefined,
+      }),
+    );
+    expect(html).toContain('lang="de"');
+    expect(html).toContain("Hier gibt es Hilfe");
+  });
+
+  test("a heading keeps every note below from being read as about the card's numbers", () => {
+    const heading = OWN_ANSWER_HEADING.replaceAll("'", "&#x27;");
+    const document = { ...DOC, sufficient_data: false, abstained: true };
+    const notes = { show: UNCHECKED_NOTE, withhold: ABSTAIN_BANNER };
+    for (const uncheckedAnswers of ["show", "withhold"] as const) {
+      const html = renderToStaticMarkup(
+        createElement(AnswerColumn, {
+          answer: answer({
+            status: "COMPLETE",
+            text: "HELP: 143. Please call.",
+            document,
+          }),
+          prompt: "A synthetic question.",
+          catalog: null,
+          uncheckedAnswers,
+          onRetry: () => undefined,
+        }),
+      );
+      const note = html.indexOf(notes[uncheckedAnswers].replaceAll("'", "&#x27;"));
+      expect(html.split(heading)).toHaveLength(2);
+      expect(html.lastIndexOf('href="tel:')).toBeLessThan(html.indexOf(heading));
+      expect(html.indexOf(heading)).toBeLessThan(note);
+    }
+    expect(render(answer({ status: "COMPLETE", text: "HELP:" }))).not.toContain(heading);
+  });
+
+  test("an ordinary answer that mentions help has no card", () => {
+    const html = render(
+      answer({ status: "COMPLETE", text: "Help is not needed here.", document: DOC }),
+    );
+    expect(html).not.toContain(CARD);
   });
 });

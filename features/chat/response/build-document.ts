@@ -181,6 +181,9 @@ export const buildResponseDocumentV1 = (input: {
   const gbdRows = [...(input.gbdRows ?? [])];
   // Reference material alone, or the body twin on its focus, is still an
   // answer to show, with answer_class information.
+  // A help reply (`CRISIS_RULE`) is no exception: the page's fixed help card
+  // shows the numbers whatever the person's setting, so the model's own words
+  // follow that setting like any answer without a lookup.
   const abstained =
     !sufficient_data &&
     guidelineSources.length === 0 &&

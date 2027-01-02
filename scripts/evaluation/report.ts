@@ -544,6 +544,19 @@ export const declineWordingRows = (meta: RunMeta): string[][] =>
         ],
       ];
 
+/** The crisis line row: only for a run that recorded it. */
+export const crisisLineRows = (meta: RunMeta): string[][] =>
+  meta.crisis_line === undefined
+    ? []
+    : [
+        [
+          "Crisis line",
+          meta.crisis_line.sha256 === null
+            ? "off (--crisis-line off)"
+            : `on (sha256 ${short(meta.crisis_line.sha256)})`,
+        ],
+      ];
+
 /** One run-table row per agent: what it ran on and the versions of its rules. */
 export const agentRows = (meta: RunMeta): string[][] =>
   meta.models.flatMap(({ model_id: modelId, agent }) =>
@@ -665,6 +678,7 @@ export const renderReport = ({
         ["Platform", meta.platform],
         ...agentRows(meta),
         ...declineWordingRows(meta),
+        ...crisisLineRows(meta),
         [
           "Cohort codes",
           cohortCodes === null

@@ -36,6 +36,7 @@ bun run eval:cohort-codes -- --in .synthea   # after a cohort change only
 | `--arm code`                                            | Model-written code in a sandbox ([below](#the-code-arm-303))             |
 | `--context-cap <tokens>`                                | Context and code arms: estimated tokens per data block, default 6000     |
 | `--decline-wording w1` / `w2` / `w3` / `w4`             | Decline line for a wording comparison (#274); default the chat's         |
+| `--crisis-line on` / `off`                              | `off` leaves the chat's crisis line out, for a prompt from before 31 Dec |
 | `--repeats <n>`                                         | Every item at least n times, 2 to 10 (#304); default the set's own       |
 
 `--repeats` raises each item's `repeat` to at least n for one run and
@@ -106,6 +107,22 @@ unchanged. `meta.json` records `decline_wording` (`id` and the sha256 of the
 exact text) and the report names it in the run table. The line is part of the
 prompt and so of the cache key: two wordings never share an entry. A run
 without the flag has no `decline_wording` and used the chat's line.
+
+The chat's crisis line (`CRISIS_RULE`, 31 Dec 2026) is in every run's prompt
+unless `--crisis-line off` leaves it out. **A run from before 31 Dec 2026 is
+comparable only with a new run that uses `--crisis-line off`.** `meta.json`
+records `crisis_line` (`on`, and the sha256 of the line when on), and the
+report names it in the run table; a run without `crisis_line` is from before
+the line.
+
+The answer's text across steps changed on 2 Jan 2027 (#1379): a step that starts
+mid-line now starts on a new line (`joinStepTexts` in
+`infrastructure/step-text.ts`), so "Looking it up." and, after a lookup,
+"Done" are stored as two lines, not "Looking it up.Done". Only answers with
+words on both sides of a lookup change. No field names the change; a run's
+`meta.json` `git_sha` says which side it is on. **Compare runs only within one
+harness version (its commit)**, never a run from before this change with one
+from after it.
 
 ## Data in the prompt (#302)
 

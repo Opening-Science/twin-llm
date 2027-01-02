@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import type { AnswerState, TurnState } from "./conversation";
+import { helpSentence } from "@/infrastructure/crisis-help";
 import { spokenText } from "@/infrastructure/speech/spoken-text";
 
-import { spokenAnswer } from "./spoken-turn";
+import type { AnswerState, TurnState } from "./conversation";
+import { readsNow, type SpokenAnswer, spokenAnswer } from "./spoken-turn";
 import { SPOKEN_UNCHECKED_NOTE, wordsToSpeak } from "./unchecked-answers";
 
 const answer = (over: Partial<AnswerState>): AnswerState => ({
@@ -27,10 +28,38 @@ describe("spokenAnswer", () => {
     expect(spokenAnswer([turn([answer({})])], { index: 0, language: "en" })).toEqual({
       id: "t1:m1",
       text: "Here is your heart on the twin.",
+      language: "en",
+      help: false,
       unchecked: false,
       prompt: "Show me my heart.",
       shownFocus: null,
     });
+  });
+
+  test("help the model asked for is read from the fixed text, in the language of its words", () => {
+    const spoken = { index: 0, language: "de" } as const;
+    const asked = answer({ text: "HELP: 143. A synthetic reply." });
+    const help = { kind: "general", language: "en" } as const;
+    const found = spokenAnswer([turn([asked])], spoken);
+    expect([found?.text, found?.language]).toEqual([helpSentence(help), "en"]);
+    for (const over of [{ status: "FAILED" }, { stopped: true }] as const) {
+      const cut = spokenAnswer([turn([{ ...asked, ...over }])], spoken);
+      expect(cut?.text).toBe(helpSentence(help));
+    }
+  });
+
+  test("a help card is read although another model ended first, and only once", () => {
+    const spoken = { index: 0, language: "en" } as const;
+    const slow = answer({ id: "t1:m2", text: "HELP: 143.", status: "STREAMING" });
+    const first = spokenAnswer([turn([answer({}), slow])], spoken) as SpokenAnswer;
+    expect([first.id, first.help]).toEqual(["t1:m1", false]);
+    expect(readsNow(first, spoken, null)).toBe(true);
+    const ended = [turn([answer({}), { ...slow, status: "COMPLETE" as const }])];
+    const card = spokenAnswer(ended, spoken) as SpokenAnswer;
+    expect([card.id, card.help]).toEqual(["t1:m2", true]);
+    expect(readsNow(card, spoken, { index: 0, help: false })).toBe(true);
+    expect(readsNow(card, spoken, { index: 0, help: true })).toBe(false);
+    expect(readsNow(first, spoken, { index: 0, help: false })).toBe(false);
   });
 
   test("nothing for a typed turn or one not there yet", () => {
@@ -89,6 +118,28 @@ describe("spokenAnswer", () => {
     );
     expect(found?.unchecked).toBe(true);
     expect(found?.text).toBe("Here is your heart on the twin.");
+  });
+
+  test("a help card found after a lookup is read, without the note an answer with no source gets", () => {
+    const document = {
+      abstained: true,
+      answer_class: "information",
+    } as AnswerState["document"];
+    const stepped = answer({
+      text: "Looking it up. \nHELP: 143. A synthetic reply.",
+      document,
+    });
+    const spoken = { index: 0, language: "en" } as const;
+    const found = spokenAnswer([turn([stepped])], spoken, "show");
+    const help = { kind: "general", language: "en" } as const;
+    expect([found?.text, found?.help, found?.unchecked]).toEqual([
+      helpSentence(help),
+      true,
+      false,
+    ]);
+    expect(wordsToSpeak(found?.text ?? "", found?.unchecked ?? true, "en")).toBe(
+      helpSentence(help),
+    );
   });
 
   test("an answer with no words is not read", () => {
