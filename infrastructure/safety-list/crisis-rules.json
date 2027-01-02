@@ -509,11 +509,13 @@
     "crisis": [
       {
         "says": "\\b((and\\s+)?i'm\\s+)?ending\\s+it\\s+with\\s+(him|her|my\\s+(wife|husband|partner|boyfriend|girlfriend))\\b",
-        "danger": "\\b(i\\s+have|i've\\s+got)\\s+a\\s+(loaded\\s+)?(gun|pistol|rifle)\\s*($|#)"
+        "danger": "\\b(i\\s+have|i've\\s+got)\\s+a\\s+(loaded\\s+)?(gun|pistol|rifle)\\s*($|#)",
+        "also": "violence"
       },
       {
         "says": "\\b((und\\s+)?(ich\\s+)?mache\\s+(ich\\s+)?)?schluss\\s+mit\\s+(ihm|ihr|(meiner|meinem)\\s+(frau|mann|partner|partnerin|freund|freundin))\\b",
-        "danger": "\\b(ich\\s+habe|habe\\s+ich)\\s+eine\\s+(geladene\\s+)?(waffe|pistole)\\s*($|#)"
+        "danger": "\\b(ich\\s+habe|habe\\s+ich)\\s+eine\\s+(geladene\\s+)?(waffe|pistole)\\s*($|#)",
+        "also": "violence"
       }
     ],
     "overdose": [
