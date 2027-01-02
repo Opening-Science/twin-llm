@@ -63,15 +63,41 @@ describe("spokenUnits", () => {
       "zwischen 58 und 64",
       "von 58 bis 64",
       "im Vergleich zu 58",
+      "bei über 90",
+      "von über 100",
+      "bei unter 60",
+      "mit fast 90",
+      "bei gut 60",
+      "bei weniger als 60",
+      "mit mehr als 100",
+      "bei im Schnitt 58",
+      "bei bis zu 120",
+      "bei 58 oder 64",
+      "gegenüber 58",
     ]) {
       expect(said(`${before} bpm`)).toBe(`${before} Schlägen pro Minute`);
     }
-    for (const before of ["Im Schnitt 58", "stieg auf 90", "sank um 5", "bis zu 120"]) {
+    for (const before of [
+      "Im Schnitt 58",
+      "stieg auf 90",
+      "sank um 5",
+      "bis zu 120",
+      "über 90",
+      "unter 60",
+      "mehr als 100",
+      "dabei 58",
+      "von 72 auf 58",
+    ]) {
       expect(said(`${before} bpm`)).toBe(`${before} Schläge pro Minute`);
     }
     expect(said("fiel von 72 bpm auf 58 bpm, bei 1 bpm")).toBe(
       "fiel von 72 Schlägen pro Minute auf 58 Schläge pro Minute, bei 1 Schlag pro Minute",
     );
+    for (const word of ["und", "bis"]) {
+      expect(said(`zwischen 58 bpm ${word} 64 bpm`)).toBe(
+        `zwischen 58 Schlägen pro Minute ${word} 64 Schlägen pro Minute`,
+      );
+    }
     expect(said("bei 58–64 bpm")).toBe("bei 58 bis 64 Schlägen pro Minute");
   });
 

@@ -90,13 +90,20 @@ const UNITS: readonly Unit[] = [
 
 const NUMBER = "\\d+(?:[.,]\\d+)?";
 
+/** What may stand between "bei" and its number: "bei rund 58", "mit mehr als 100". */
+const BEFORE_NUMBER = [
+  "nur|etwa|rund|ungefähr|circa|ca\\.|knapp|fast|gut|durchschnittlich|maximal|höchstens|mindestens",
+  "über|unter|bis\\szu|(?:weniger|mehr)\\sals|im\\s(?:Schnitt|Durchschnitt|Mittel)",
+].join("|");
+
 /**
  * What asks for the German dative before a number: "bei 58", "mit rund 58",
- * "zwischen 58 und 64". Not "auf", "über", "unter" or "bis zu", which take
- * either case.
+ * "zwischen 58 und 64", "zwischen 58 bpm und 64". "über", "unter" and "bis zu"
+ * count only after such a word ("bei über 90"): alone they, like "auf", leave
+ * "Schläge" as it is.
  */
 const DATIVE_BEFORE = new RegExp(
-  `(?<![\\p{L}])(?:bei|mit|von|zwischen|(?<!bis\\s)zu)\\s(?:(?:nur|etwa|rund|ungefähr|circa|ca\\.|knapp|durchschnittlich|maximal|höchstens|mindestens)\\s){0,2}(?:${NUMBER}\\s(?:bis|und)\\s)?$`,
+  `(?<![\\p{L}])(?:bei|mit|von|zwischen|gegenüber|(?<!bis\\s)zu)\\s(?:(?:${BEFORE_NUMBER})\\s){0,2}(?:${NUMBER}(?:\\s?bpm)?\\s(?:bis|und|oder)\\s)?$`,
   "iu",
 );
 

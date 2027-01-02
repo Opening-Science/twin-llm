@@ -209,9 +209,10 @@ What is read is the answer's Answer section as words (`infrastructure/speech/spo
 code, tables, images, web addresses and bracketed citation ids are left out, a link keeps
 its words, and a heading or list item ends as a sentence. Numbers are said as a voice
 would say them (`infrastructure/speech/spoken-units.ts`): a unit after a number becomes
-words ("58 bpm" is "58 beats per minute", "Schläge pro Minute" in German, "Schlägen" after "bei", "mit" or "von"), a range such
-as 58–64 becomes "58 to 64" ("bis"), a blood pressure such as 118/76 mmHg becomes "118
-over 76" ("zu"), an English clock time such as "at 03:00" becomes "3 AM", and German gets
+words ("58 bpm" is "58 beats per minute", "Schläge pro Minute" in German, "Schlägen"
+after "bei", "mit" or "von"), a range such as 58–64 becomes "58 to 64" ("bis"), a blood
+pressure such as 118/76 mmHg becomes "118 over 76" ("zu"), an English clock time such as
+"at 03:00" becomes "3 AM", and German gets
 a decimal comma. A time that may be a length ("Deep sleep: 01:12", "from 06:30 to 07:15")
 keeps its digits, and so do a date such as 2026-11-18 and a unit not right after a number.
 It is read in pieces of whole sentences of up to 400 characters, the first one shorter so
