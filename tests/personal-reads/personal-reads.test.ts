@@ -351,6 +351,7 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
         permit: () => ({ ok: true }),
         assumeBuild: () => null,
         latest: async () => null,
+        others: async () => [],
         audit: record.append,
         sessionId: () => "session-1",
       }),
@@ -425,6 +426,10 @@ const PERSONAL_READ_ROUTES: Readonly<Record<string, Entry>> = {
   },
   "POST /api/app/links": { kind: "exempt", why: WRITE },
   "POST /api/app/readings": { kind: "exempt", why: WRITE },
+  "POST /api/genome/report/mark": {
+    kind: "exempt",
+    why: "a write: marks one of the person's reports own or test; audited with the id and the choice, nothing personal is read back",
+  },
   "POST /api/genome/run": { kind: "exempt", why: WRITE },
   "POST /api/personal-data/review": {
     kind: "audited",
@@ -1291,6 +1296,7 @@ describe("locked personal data (#142)", () => {
       "POST /api/chat/stop",
       "POST /api/digital-twin/recap/pictures",
       "POST /api/gbd/imports",
+      "POST /api/genome/report/mark",
       "POST /api/genome/run",
       "POST /api/google-health/sync",
       "POST /api/memory/compact",

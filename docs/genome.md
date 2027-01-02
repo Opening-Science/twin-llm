@@ -86,7 +86,7 @@ These are enforced in code, not only by convention.
    genomes with stand-in answers, never a person's report
    (`docs/genome-synthetic.md`). Analytics send nothing in personal mode.
 7. **Every step is audited, without genotypes.** `ark.data.list`, `ark.app.run`,
-   `genome.report.store`, `genome.report`, `genome.dna_ask` and
+   `genome.report.store`, `genome.report.mark`, `genome.report`, `genome.dna_ask` and
    `genome.variants` each append to the hash chain. Their arguments and results hold rsIDs, ids, counts and
    outcome codes only: no genotype, no report text, no answer, and no hash of
    any of them. `genome.variants` keeps only how many names were asked and how
@@ -98,6 +98,22 @@ These are enforced in code, not only by convention.
    what the variant is known to affect; any sentence about doses or about
    starting, stopping or changing a medicine is withheld before anyone reads
    it. The panel sites are pharmacogenomic: TwinLLM describes, it never doses.
+9. **Only a report marked as the person's own counts as theirs.** An Ark can
+   hold a test genome, so each stored report says whose DNA it was made from:
+   `own`, `test` or `unknown` (`GenomeReport.origin`, a CHECK constraint). New
+   reports and those from before the mark are `unknown`. `genome_report`,
+   `dna_ask` and the twin page's main table read only the newest `own` report
+   (`latestOwnGenomeReport`; the chat tools check the mark again). Test and
+   unmarked reports stand apart on the page with their mark, and an unmarked
+   one asks "My own DNA" or "A test genome"
+   (`POST /api/genome/report/mark`). The mark and its audit row
+   `genome.report.mark` (the choice, and the report id only when it named one
+   of the person's reports, keyed to the owner) are written in one
+   transaction, or neither is. Two limits: the mark covers the Ark's rsID
+   report only, so an imported variant file (VCF, below) still counts as the
+   person's own; and chats from before a report was marked keep what they
+   said, so a chat that described a test genome as the person's own still has
+   that answer in its history, and the model reads it again in that chat.
 
 ## Build mismatch
 

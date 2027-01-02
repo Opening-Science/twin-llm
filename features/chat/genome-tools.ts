@@ -84,8 +84,18 @@ const NOT_PERSONAL = refusal(
 );
 const NO_REPORT = refusal(
   "NO_REPORT",
-  "no genome report has been released yet; run rsid-genotypes on the Digital Twin page first",
+  "no genome report of the person's own DNA yet; run rsid-genotypes on the Digital Twin page, or mark a released report as their own there",
 );
+
+/**
+ * The person's own report, or null. `loadReport` already asks for an "own"
+ * one; this checks again, so a test or unmarked report never reaches an
+ * answer as the person's own.
+ */
+const ownReport = async (deps: GenomeToolDeps): Promise<StoredGenomeReport | null> => {
+  const report = await deps.loadReport();
+  return report !== null && report.origin === "own" ? report : null;
+};
 
 const CARBON_X_ERRORS: Readonly<Record<string, string>> = {
   CARBON_X_NOT_LOCAL: "Carbon-X is not on this machine, so nothing was sent",
@@ -151,7 +161,7 @@ export const runGenomeReport = async (
   deps: GenomeToolDeps,
 ): Promise<GenomeReportOutput> => {
   if (deps.scope.mode !== "personal") return NOT_PERSONAL;
-  const report = await deps.loadReport();
+  const report = await ownReport(deps);
   if (report === null) {
     await audit(deps, GENOME_REPORT_AUDIT_TOOL, {}, { code: NO_REPORT.code }, 0);
     return NO_REPORT;
@@ -224,7 +234,7 @@ export const runDnaAsk = async (
   input: DnaAskInput,
 ): Promise<DnaAskOutput> => {
   if (deps.scope.mode !== "personal") return NOT_PERSONAL;
-  const report = await deps.loadReport();
+  const report = await ownReport(deps);
   const args = { rsid: input.rsid, report_id: report?.id ?? null };
   const refuse = async (found: GenomeRefusal): Promise<GenomeRefusal> => {
     await audit(deps, DNA_ASK_AUDIT_TOOL, args, { code: found.code }, 0);

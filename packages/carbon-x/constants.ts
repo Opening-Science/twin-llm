@@ -32,3 +32,5 @@ export const GENOME_TOOLS: readonly string[] = [
 export const DNA_ASK_AUDIT_TOOL = "genome.dna_ask" as const;
 export const GENOME_REPORT_AUDIT_TOOL = "genome.report" as const;
 export const GENOME_RUN_AUDIT_TOOL = "genome.report.store" as const;
+/** A person marks whose DNA a stored report was made from (own or test). */
+export const GENOME_MARK_AUDIT_TOOL = "genome.report.mark" as const;

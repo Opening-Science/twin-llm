@@ -640,6 +640,10 @@ model GenomeReport {
   rows        String
   /// The released text exactly as the app printed it.
   report      String
+  /// Whose DNA it was made from: own, test or unknown (a CHECK constraint
+  /// allows only these). Only "own" counts as the person's own; new and
+  /// existing reports are "unknown" until the person says which.
+  origin      String  @default("unknown")
 
   releasedAt DateTime @default(now())
 

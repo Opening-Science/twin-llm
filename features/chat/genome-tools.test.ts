@@ -38,6 +38,7 @@ const report = (
 ): StoredGenomeReport => ({
   id: "report-1",
   app: "rsid-genotypes",
+  origin: "own",
   arkBuild,
   rows,
   releasedAt: "2026-10-27T09:00:00.000Z",
@@ -274,4 +275,18 @@ describe("createChatTools and the genome tools", () => {
       false,
     );
   });
+});
+
+describe("only a report marked as the person's own is ever used", () => {
+  for (const origin of ["test", "unknown"] as const) {
+    test(`a ${origin} report is treated as no report, by genome_report and by dna_ask`, async () => {
+      const { deps } = depsWith({ ...report([row({})]), origin });
+      const before = carbonX.received.length;
+      expect(await runGenomeReport(deps)).toMatchObject({ code: "NO_REPORT" });
+      expect(await runDnaAsk(deps, { rsid: "rs4244285" })).toMatchObject({
+        code: "NO_REPORT",
+      });
+      expect(carbonX.received.length).toBe(before);
+    });
+  }
 });

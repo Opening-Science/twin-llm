@@ -16,6 +16,7 @@ import {
   arkBuildOf,
   getGenomeReportResponse,
   type GenomeRunPorts,
+  postGenomeMarkResponse,
   postGenomeRunResponse,
 } from "./genome-run";
 
@@ -76,6 +77,11 @@ const fakePorts = (
     },
     ensureUserId: async () => "user-1",
     latest: async () => null,
+    others: async () => [],
+    mark: async (_actor, _id, _origin, log) => {
+      seen.audits.push(log(true));
+      return true;
+    },
     recordDisclosure: async (disclosure) => {
       seen.disclosures.push(disclosure);
       seen.order.push("ledger");
@@ -87,6 +93,7 @@ const fakePorts = (
       return {
         id: "report-1",
         app: "rsid-genotypes",
+        origin: "unknown",
         arkBuild: input.arkBuild,
         rows: input.rows,
         releasedAt: "2026-10-27T09:00:00.000Z",
@@ -351,6 +358,7 @@ describe("GET /api/genome/report", () => {
     expect(await (await getGenomeReportResponse(ports)).json()).toEqual({
       enabled: true,
       report: null,
+      others: [],
     });
     expect(seen.audits).toEqual([
       personalReadEvent({
@@ -382,6 +390,7 @@ describe("GET /api/genome/report", () => {
       latest: async () => ({
         id: "report-1",
         app: "rsid-genotypes",
+        origin: "own",
         arkBuild: "GRCh38",
         rows: [
           {
@@ -430,6 +439,7 @@ describe("GET /api/genome/report", () => {
       latest: async () => ({
         id: "report-1",
         app: "rsid-genotypes",
+        origin: "own",
         arkBuild: null,
         rows: [],
         releasedAt: "2026-10-27T09:00:00.000Z",
@@ -457,5 +467,154 @@ describe("arkBuildOf", () => {
         slots: [{ slot: 3, name: "snp-indel-calls", state: "filled", build: "GRCh38" }],
       }),
     ).toBe("GRCh38");
+  });
+});
+
+describe("own, test and unmarked reports (the twin page and the mark route)", () => {
+  const stored = (
+    id: string,
+    origin: "own" | "test" | "unknown",
+  ): StoredGenomeReport => ({
+    id,
+    app: "rsid-genotypes",
+    origin,
+    arkBuild: "GRCh38",
+    rows: [
+      {
+        rsid: "rs4244285",
+        chromosome: "10",
+        position: 94781859,
+        reference: "G",
+        genotype: "G/A",
+      },
+    ],
+    releasedAt: "2027-01-02T01:52:33.000Z",
+  });
+
+  test("GET shows only an own report as the report; test and unmarked ones apart", async () => {
+    const { ports } = fakePorts({
+      latest: async () => null,
+      others: async () => [stored("r-test", "test"), stored("r-new", "unknown")],
+    });
+    const body = (await (await getGenomeReportResponse(ports)).json()) as {
+      report: unknown;
+      others: { id: string; origin: string }[];
+    };
+    expect(body.report).toBeNull();
+    expect(body.others.map((other) => [other.id, other.origin])).toEqual([
+      ["r-test", "test"],
+      ["r-new", "unknown"],
+    ]);
+  });
+
+  test("a new run's report is unmarked, so it never counts as the person's own by itself", async () => {
+    const { ports } = fakePorts();
+    const body = (await (await postGenomeRunResponse(ports)).json()) as {
+      report: { origin: string };
+    };
+    expect(body.report.origin).toBe("unknown");
+  });
+
+  const markRequest = (body: unknown) =>
+    new Request("http://localhost/api/genome/report/mark", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  test("marking: own or test only, audited with the id and the choice, nothing opened", async () => {
+    const calls: [string, string, string][] = [];
+    const { ports, seen } = fakePorts({
+      mark: async (actor, id, origin, log) => {
+        calls.push([actor, id, origin]);
+        seen.audits.push(log(true));
+        return true;
+      },
+    });
+    const response = await postGenomeMarkResponse(
+      markRequest({ id: "r-new", origin: "test" }),
+      ports,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, id: "r-new", origin: "test" });
+    expect(calls).toEqual([["local", "r-new", "test"]]);
+    expect(seen.audits).toEqual([
+      {
+        actor: "local",
+        sessionId: "session-1",
+        subjectRef: null,
+        keyRef: "owner:local",
+        tool: "genome.report.mark",
+        args: { report_id: "r-new", origin: "test" },
+        result: { marked: true },
+        rowCount: 0,
+      },
+    ]);
+  });
+
+  test("marking refuses unknown, odd bodies, other people's reports and a closed permit", async () => {
+    const { ports } = fakePorts({ mark: async () => false });
+    // The mark and its audit row are one transaction: when it fails, a coded answer.
+    const failing = fakePorts({
+      mark: async () => {
+        throw new Error("audit chain unavailable");
+      },
+    });
+    const failed = await postGenomeMarkResponse(
+      markRequest({ id: "r", origin: "test" }),
+      failing.ports,
+    );
+    expect(failed.status).toBe(500);
+    expect(await failed.json()).toEqual({ ok: false, code: "not-saved" });
+    expect(
+      (await postGenomeMarkResponse(markRequest({ id: "r", origin: "unknown" }), ports))
+        .status,
+    ).toBe(400);
+    expect((await postGenomeMarkResponse(markRequest("nonsense"), ports)).status).toBe(
+      400,
+    );
+    expect(
+      (await postGenomeMarkResponse(markRequest({ id: "r", origin: "own" }), ports))
+        .status,
+    ).toBe(404);
+    const closed = fakePorts({
+      permit: () => ({
+        ok: false,
+        code: "GENOME_NOT_PERMITTED",
+        reason: "genome-source-not-ark",
+      }),
+    });
+    expect(
+      (
+        await postGenomeMarkResponse(
+          markRequest({ id: "r", origin: "own" }),
+          closed.ports,
+        )
+      ).status,
+    ).toBe(403);
+  });
+});
+
+describe("the mark's audit row", () => {
+  test("an id that names none of this person's reports is not written into the log", async () => {
+    const { ports, seen } = fakePorts({
+      mark: async (_actor, _id, _origin, log) => {
+        seen.audits.push(log(false));
+        return false;
+      },
+    });
+    const response = await postGenomeMarkResponse(
+      new Request("http://localhost/api/genome/report/mark", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: "someone-elses-report", origin: "own" }),
+      }),
+      ports,
+    );
+    expect(response.status).toBe(404);
+    expect(seen.audits.map((row) => row.args)).toEqual([
+      { report_id: null, origin: "own" },
+    ]);
+    expect(JSON.stringify(seen.audits)).not.toContain("someone-elses-report");
   });
 });

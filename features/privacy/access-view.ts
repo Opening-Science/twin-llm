@@ -279,6 +279,11 @@ const EXACT: Readonly<Record<string, AccessDescription>> = {
     what: "Apple Health readings stored",
   },
   "genome.report.store": { group: "Changed", who: APP, what: "Genome report stored" },
+  "genome.report.mark": {
+    group: "Changed",
+    who: PERSON,
+    what: "Genome report marked as your own or as a test",
+  },
   "vitronic.sync": { group: "Changed", who: APP, what: "Body scan sync" },
   "vitronic.import": { group: "Changed", who: PERSON, what: "Body scan imported" },
   "vitronic.scan.delete": { group: "Changed", who: PERSON, what: "Body scan deleted" },
