@@ -9,6 +9,9 @@ export const VAULT_COPY = {
   unlockTitle: "Your data is locked",
   unlockLead:
     "Type your passphrase to read your personal data. It locks again when you press Lock, after a while without use, and whenever the app restarts.",
+  /** While the fingerprint button stands below it. */
+  unlockLeadFingerprint:
+    "Use your fingerprint or passphrase to read your personal data. It locks again when you press Lock, after a while without use, and whenever the app restarts.",
   recoverTitle: "Use your recovery code",
   recoverLead:
     "The recovery code opens your data once and then asks for a new passphrase. You get a new recovery code afterwards; the old one stops working. If you use fingerprint unlock, it's removed too. You can set it up again afterwards.",

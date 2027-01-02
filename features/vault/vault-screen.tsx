@@ -23,6 +23,7 @@ import {
   recoveryCodeIn,
   reloadIfUnlocked,
   stepAfterCode,
+  unlockLead,
   VAULT_ROUTE,
   type VaultStep,
 } from "./vault-screen-model";
@@ -280,7 +281,7 @@ export const VaultScreen = ({
       ? VAULT_COPY.setupLead
       : step === "recover"
         ? VAULT_COPY.recoverLead
-        : VAULT_COPY.unlockLead;
+        : unlockLead(offerUnlock);
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col px-4 py-8">

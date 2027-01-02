@@ -13,7 +13,7 @@ import {
   UNLOCKER_COPY,
 } from "./unlocker-copy";
 import { VaultScreen } from "./vault-screen";
-import { stepAfterCode } from "./vault-screen-model";
+import { stepAfterCode, unlockLead } from "./vault-screen-model";
 
 void mock.module("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 const { UnlockerSettings } = await import("./unlocker-settings");
@@ -72,6 +72,13 @@ describe("the lock page", () => {
     const html = render("en", page("ready"));
     expect(html).toContain('name="passphrase"');
     expect(html).not.toContain("Unlock with your fingerprint");
+    expect(html).toContain(unlockLead(false));
+  });
+
+  test("its first sentence names the fingerprint only with the button", () => {
+    expect(unlockLead(true)).toStartWith("Use your fingerprint or passphrase");
+    expect(unlockLead(false)).toStartWith("Type your passphrase");
+    expect(render("en", page("restarted"))).toContain(unlockLead(false));
   });
 });
 

@@ -31,6 +31,10 @@ export const stepAfterCode = (supported: boolean | null): "fingerprint" | null =
 export const firstStep = (code: string): VaultStep =>
   code === "PERSONAL_DATA_NOT_SET_UP" ? "setup" : "unlock";
 
+/** The first sentence of the lock page names the fingerprint only while its button is shown. */
+export const unlockLead = (fingerprint: boolean): string =>
+  fingerprint ? VAULT_COPY.unlockLeadFingerprint : VAULT_COPY.unlockLead;
+
 /** A plain sentence when a new passphrase and its repeat cannot be sent, else null. */
 export const newPassphraseProblem = (
   passphrase: string,
