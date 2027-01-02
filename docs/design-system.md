@@ -329,10 +329,39 @@ follow bring these visible changes:
    number, and stack to one column when narrow.
 6. One soft shadow under floating things, replacing the several in use today.
 
+## The phone apps
+
+The iPhone and Android apps share the website's colours, its 20 px card
+corner and the chart kit's pieces, and differ where a phone needs it. Each
+difference is written here so it is a rule, not a drift. The values are in
+`docs/design-tokens.json` (see Tokens). The apps take these values in their
+own rounds, so until then an app may still differ from them.
+
+- **Spacing** uses steps of 8 only: 8 within one thing, 16 within a group and
+  between cards, 24 between groups, 40 between sections. The page margin and
+  card padding are 20.
+- **Cards** have a soft shadow in light mode (black at 6 %, 12 blur, 4 down)
+  and a 1 pt edge in dark mode. The website's cards stay without a shadow.
+- **Button corners** are about a quarter of the button's height: 8 for the
+  website's controls up to 44 high, 14 for the phones' 52 to 56 high buttons.
+- **Tiles** have corner 16; a tile's glow is its area colour at 18 %, radius 56,
+  from the top left.
+- **Switches** sit on a darker track in dark mode (`#171717`).
+- **Motion** is more than the website's: the rings draw in and ripple once,
+  and the twin rises on Today. Reduce motion turns each into a short fade.
+
 ## Tokens
 
 All in `app/globals.css`, section "Design system tokens", checked by
 `infrastructure/ui-kit/design-tokens.test.ts`.
+
+The values the website shares with the iPhone, Android and Mac apps are in
+`docs/design-tokens.json`: colours in light and dark, the six area colours,
+and the phones' spacing, corners, rings and motion.
+`infrastructure/ui-kit/shared-design-tokens.test.ts` checks the website's.
+Each app is to keep a copy and check its own values against it, starting in
+its next round; after that, a change lands in the file and in every copy
+together.
 
 | Role                             | Custom property                                                          | Class                                       |
 | -------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------- |

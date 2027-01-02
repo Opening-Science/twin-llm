@@ -647,21 +647,24 @@
   --border: oklch(0.88 0.012 100);
   --input: oklch(0.5366 0.0123 101); /* cream-darker #6f6e66 */
 
-  /* The one accent. Interactive only, never decoration. Charcoal is the
-     guide's button colour; the focus ring is blue-ink, its readable blue. */
-  --primary: oklch(0.3171 0 0); /* button #323232 */
+  /* The one accent. Interactive only, never decoration. Filled buttons and
+     the focus ring are blue-ink, the guide's readable blue, as in the apps
+     (docs/design-tokens.json). */
+  --primary: oklch(0.4272 0.12 256.5); /* blue-ink #1c4e8f */
   --primary-foreground: oklch(1 0 0); /* white */
   --ring: oklch(0.4272 0.12 256.5); /* blue-ink #1c4e8f */
 
   /* Reserved meanings. Green marks a winner, red marks an error, and neither
-     is ever reused for anything else. The guide has no status colours, so
-     these stay TwinLLM's own. */
+     is reused for another status. The guide has no status colours, so these
+     stay TwinLLM's own. The area colours below for heart and breathing share
+     these hues, but always stand with their name and icon: a kind of data,
+     never an error or a success. */
   --winner: oklch(0.48 0.12 150);
   --destructive: oklch(0.5 0.19 22);
   --destructive-foreground: oklch(1 0 0);
 
   /* Categorical data colours, for chart series only. Hues stay away from the
-     brand blue (about 257, the link and dark-mode accent), the winner green
+     brand blue (about 257, the links and the accent in both modes), the winner green
      (150) and the error red (22), so a line never reads as a control or a
      verdict. The fifth is the guide's cream-darker. Each clears 3:1 against
      --card; chart-tokens.test.ts measures it. */
@@ -722,6 +725,7 @@
   --area-activity: oklch(0.52 0.1151 61.7); /* #97570d */
   --area-body: oklch(0.522 0.089 195.8); /* #00797a */
   --area-labs: oklch(0.521 0.1194 330.5); /* #8f4d89 */
+  --area-breathing: oklch(0.5212 0.1205 150.1); /* #287c42 */
 
   /* The stage behind the twin on Today: dark in both themes, a little lighter
      behind the figure so it stands in light. */
@@ -781,6 +785,7 @@
   --area-activity: oklch(0.7596 0.1198 62.3); /* #e79f5c */
   --area-body: oklch(0.7608 0.1101 195.1); /* #47c7c7 */
   --area-labs: oklch(0.7605 0.1188 330.1); /* #dc95d5 */
+  --area-breathing: oklch(0.7603 0.1098 150.1); /* #7cc58c */
 }
 
 @theme inline {
@@ -814,6 +819,7 @@
   --color-area-activity: var(--area-activity);
   --color-area-body: var(--area-body);
   --color-area-labs: var(--area-labs);
+  --color-area-breathing: var(--area-breathing);
 
   /* --- Chart kit tokens (begin) ---------------------------------------------
      Roles for the chart kit (infrastructure/charts). The reference series is
@@ -3558,7 +3564,8 @@
   }
 
   .voice-talk[data-listening] {
-    @apply bg-primary text-primary-foreground border-primary;
+    /* Filled in the ring's own blue: a gap keeps the focus ring visible. */
+    @apply bg-primary text-primary-foreground border-primary focus-visible:ring-offset-background focus-visible:ring-offset-2;
   }
 
   .voice-status:empty {
@@ -3571,7 +3578,8 @@
   }
 
   .read-aloud[aria-pressed="true"] {
-    @apply bg-primary text-primary-foreground border-primary;
+    /* Filled in the ring's own blue: a gap keeps the focus ring visible. */
+    @apply bg-primary text-primary-foreground border-primary focus-visible:ring-offset-background focus-visible:ring-offset-2;
   }
 
   .voice-status {

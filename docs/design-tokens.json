@@ -1,0 +1,150 @@
+{
+  "$comment": "TwinLLM's shared design values for the website and the iPhone, Android and Mac apps. docs/design-system.md and docs/brand.md explain them. Each app is to keep a copy of this file in its tests and check its own values against it, starting in its next round; after that, a change lands here and in every copy together. 'web' names the website token in app/globals.css; a colour without it is used only by the apps.",
+  "version": 1,
+  "units": {
+    "colour": "Six-digit lowercase hex, #rrggbb, with light and dark given apart. A colour the same in both modes repeats it.",
+    "size": "Points on the iPhone and Mac, dp on Android, px on the website.",
+    "seconds": "Keys ending in Seconds, and 'seconds', are seconds.",
+    "share": "opacity, strongest, middle and scale are fractions: 1 is full, 0.18 is 18 %."
+  },
+  "colour": {
+    "page": { "light": "#f8f8f4", "dark": "#1d1d1d", "web": "background" },
+    "card": { "light": "#ffffff", "dark": "#242424", "web": "card" },
+    "popover": { "light": "#ffffff", "dark": "#2b2b2b", "web": "popover" },
+    "raised": {
+      "light": "#ffffff",
+      "dark": "#323232",
+      "$comment": "Phones: behind a switch, field or quiet button on a card."
+    },
+    "text": { "light": "#1d1d1d", "dark": "#f8f8f4", "web": "foreground" },
+    "quietText": { "light": "#646363", "dark": "#c0beb2", "web": "muted-foreground" },
+    "track": {
+      "light": "#efeee7",
+      "dark": "#323232",
+      "web": "chart-track",
+      "$comment": "Website, Mac and the charts in the phone apps."
+    },
+    "islandTrack": {
+      "light": "#e3e2da",
+      "dark": "#3a3a3a",
+      "$comment": "The Mac's island only, which is always over black, so a step stronger than track."
+    },
+    "phoneTrack": {
+      "light": "#efeee7",
+      "dark": "#171717",
+      "$comment": "The phones' switches and controls; their charts use track."
+    },
+    "border": { "light": "#d9d8cf", "dark": "#404040", "web": "border" },
+    "input": { "light": "#6f6e66", "dark": "#828178", "web": "input" },
+    "accent": { "light": "#1c4e8f", "dark": "#73adff", "web": "ring" },
+    "primary": {
+      "light": "#1c4e8f",
+      "dark": "#73adff",
+      "web": "primary",
+      "$comment": "The filled button, the same blue on all four apps."
+    },
+    "onAccent": { "light": "#ffffff", "dark": "#1d1d1d", "web": "primary-foreground" },
+    "success": { "light": "#197037", "dark": "#5cb572", "web": "winner" },
+    "error": { "light": "#b7162d", "dark": "#f8767a", "web": "destructive" },
+    "chartBand": { "light": "#eddcb9", "dark": "#483b20", "web": "chart-band" },
+    "reference": {
+      "light": "#6f6e66",
+      "dark": "#c0beb2",
+      "web": "chart-5",
+      "$comment": "The usual band and empty outlines."
+    },
+    "bone": { "light": "#94928a", "dark": "#c7c4ba", "web": "twin-bone" },
+    "stage": {
+      "light": "#121419",
+      "dark": "#121419",
+      "web": "today-stage",
+      "$comment": "Behind the twin, the same in both modes."
+    }
+  },
+  "area": {
+    "$comment": "One colour per kind of data. It never says good or bad. The tints are the phones' card fills.",
+    "sleep": {
+      "light": "#6a51a4",
+      "dark": "#aa95e8",
+      "web": "area-sleep",
+      "tint": { "light": "#eeeeff", "dark": "#2b2a44" }
+    },
+    "heart": {
+      "light": "#a6444c",
+      "dark": "#f49194",
+      "web": "area-heart",
+      "tint": { "light": "#ffeaea", "dark": "#422425" }
+    },
+    "activity": {
+      "light": "#97570d",
+      "dark": "#e79f5c",
+      "web": "area-activity",
+      "tint": { "light": "#fdede0", "dark": "#3e2815" }
+    },
+    "body": {
+      "light": "#00797a",
+      "dark": "#47c7c7",
+      "web": "area-body",
+      "tint": { "light": "#def6f5", "dark": "#0a3535" }
+    },
+    "labs": {
+      "light": "#8f4d89",
+      "dark": "#dc95d5",
+      "web": "area-labs",
+      "tint": { "light": "#faeaf8", "dark": "#3b2539" }
+    },
+    "breathing": {
+      "light": "#287c42",
+      "dark": "#7cc58c",
+      "web": "area-breathing",
+      "tint": { "light": "#e5f5e7", "dark": "#1c3422" }
+    }
+  },
+  "phone": {
+    "$comment": "The iPhone and Android apps. Points on the iPhone, dp on Android.",
+    "space": {
+      "tight": 8,
+      "group": 16,
+      "block": 24,
+      "section": 40,
+      "margin": 20,
+      "cardPadding": 20
+    },
+    "radius": { "card": 20, "tile": 16, "button": 14 },
+    "minTarget": 44,
+    "ring": { "size": 72, "stroke": 2, "drawSeconds": 0.5, "staggerSeconds": 0.08 },
+    "ripple": { "scale": 1.55, "opacity": 0.7, "seconds": 1.2, "stroke": 2 },
+    "glow": { "opacity": 0.18, "radius": 56 },
+    "topColour": {
+      "strongest": 0.75,
+      "middle": 0.25,
+      "middleAt": 0.45,
+      "height": 420,
+      "clockContrast": 4.5
+    },
+    "sky": {
+      "morning": "#503f7a",
+      "evening": "#5d4530",
+      "fromHour": 12,
+      "toHour": 18,
+      "$comment": "Today's top: the colour itself at the top edge, fading straight to clear over topColour.height. topColour's strongest and middle don't apply."
+    },
+    "sparkline": {
+      "width": 64,
+      "height": 20,
+      "stroke": 1.5,
+      "days": 14,
+      "fewestDays": 3
+    },
+    "chartGrowSeconds": 0.4,
+    "dayLabelYearAfterDays": 300
+  },
+  "web": {
+    "$comment": "The website's scales, from docs/design-system.md, in px.",
+    "space": [4, 8, 12, 16, 20, 24, 32, 40, 64],
+    "radius": { "control": 8, "small": 10, "popover": 14, "card": 20 },
+    "smallestText": 12,
+    "minTarget": 44
+  },
+  "buttonCorner": "About a quarter of the button's height: 8 for controls up to 44 high, 14 for the 52 to 56 high buttons."
+}

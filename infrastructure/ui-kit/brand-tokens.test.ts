@@ -21,7 +21,7 @@ const BRAND: Record<":root" | ".dark", Record<string, string>> = {
     foreground: "#1d1d1d", // black
     "muted-foreground": "#646363", // gray
     input: "#6f6e66", // cream-darker
-    primary: "#323232", // button
+    primary: "#1c4e8f", // blue-ink, as in the apps
     "primary-foreground": "#ffffff",
     ring: "#1c4e8f", // blue-ink
     muted: "#efeee7", // cream
@@ -66,7 +66,14 @@ const TEXT: readonly (readonly [string, string])[] = [
 ];
 
 /** The kinds of data on Today and Health, whose names are set in their colour. */
-const AREAS = ["area-sleep", "area-heart", "area-activity", "area-body", "area-labs"];
+const AREAS = [
+  "area-sleep",
+  "area-heart",
+  "area-activity",
+  "area-body",
+  "area-labs",
+  "area-breathing",
+];
 
 /** A control edge or focus ring owes 3:1 (WCAG 1.4.11). */
 const EDGE: readonly (readonly [string, string])[] = [

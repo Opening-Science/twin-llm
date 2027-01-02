@@ -29,7 +29,7 @@ Light follows the guide's "Open editorial" option, and dark follows "Evening sta
 | muted, accent, secondary  | `#efeee7` cream                                   | `#323232` button                                  | hover and chip fills           |
 | border                    | `#d9d8cf`                                         | `#404040`                                         | dividers                       |
 | input                     | `#6f6e66` cream-darker                            | `#828178`                                         | control edges                  |
-| primary                   | `#323232` button                                  | `#73adff` blue                                    | the one interactive accent     |
+| primary                   | `#1c4e8f` blue-ink                                | `#73adff` blue                                    | the one interactive accent     |
 | primary-foreground        | `#ffffff`                                         | `#1d1d1d`                                         | label on primary               |
 | ring                      | `#1c4e8f` blue-ink                                | `#73adff` blue                                    | focus outline                  |
 | winner                    | `#197037`                                         | `#5cb572`                                         | TwinLLM's own, marks success   |
@@ -44,6 +44,7 @@ Light follows the guide's "Open editorial" option, and dark follows "Evening sta
 | area-activity             | `#97570d`                                         | `#e79f5c`                                         | activity                       |
 | area-body                 | `#00797a`                                         | `#47c7c7`                                         | weight, measurements, scans    |
 | area-labs                 | `#8f4d89`                                         | `#dc95d5`                                         | test results                   |
+| area-breathing            | `#287c42`                                         | `#7cc58c`                                         | breathing; never a success     |
 | today-stage               | `#121419`                                         | `#121419`                                         | behind the twin on Today       |
 | today-stage-glow          | `#1f242d`                                         | `#1f242d`                                         | the light behind the figure    |
 
@@ -56,8 +57,8 @@ Measured contrast, light and dark:
 | muted-foreground on background |        5.6 |        9.0 |
 | muted-foreground on card       |        6.0 |        8.3 |
 | muted-foreground on muted      |        5.1 |        6.9 |
-| primary-foreground on primary  |       12.8 |        7.3 |
-| primary on background          |       12.0 |        7.3 |
+| primary-foreground on primary  |        8.3 |        7.3 |
+| primary on background          |        7.8 |        7.3 |
 | ring on background             |        7.8 |        7.3 |
 | input on card                  |        5.1 |        3.9 |
 | winner on card                 |        6.2 |        6.1 |
@@ -68,12 +69,16 @@ Rules carried over from the guide:
 
 - The brand blue `#73adff` is 2.3:1 on white, so in light mode it is never text
   or the accent. Use blue-ink `#1c4e8f` for readable blue.
-- No gradients or new accent colours. Yellow and the OpenTwin red are not
-  used. No shadows, except the one soft `shadow-float` under things that float
+- No new accent colours. Yellow and the OpenTwin red are not used. One
+  gradient only: a page's own colour at the top, fading to clear (Today, Health
+  and the phone apps' pages), no stronger than keeps the words over it at
+  4.5:1. No shadows, except the one soft `shadow-float` under things that float
   above the page (popovers, menus, sheets), as in
   [design-system.md](design-system.md); never on cards.
 - The guide has no status colours, so `winner` and `destructive` stay TwinLLM's
-  own. Colour is never the only signal: a status always carries a word.
+  own. Two area colours share their hues: `area-heart` is near the error red
+  and `area-breathing` near the winner green. An area colour always stands with
+  its name and icon, so it never reads as an error or a success. Colour is never the only signal: a status always carries a word.
 - Chart hues keep away from the brand blue, the winner green and the error red,
   so a data line never reads as a link, a verdict or an error.
 - The chart kit (`infrastructure/charts/category-token.ts`) maps categories to
