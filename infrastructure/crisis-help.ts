@@ -165,8 +165,8 @@ export const helpKinds = ({ kind, also, sign }: Help): readonly HelpPart[] => {
 };
 
 /**
- * What the whole card says, part by part (`helpKinds`). The second part leaves
- * out the text and numbers that already stand above.
+ * What the whole card says, part by part (`helpKinds`). Each part leaves out the
+ * text and numbers that already stand above it.
  */
 export const helpCopies = (help: Help): readonly HelpCopy[] => {
   const copies = helpKinds(help).map((part) =>

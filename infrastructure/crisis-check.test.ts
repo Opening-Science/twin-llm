@@ -36,7 +36,7 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "1b126977454e83490027f10930f35bf0b2e112f1fa6e6fe22c26a308c4e9360c",
+    "b01fb3b56241e8ff95109a3b420e6354713c8adb624a2f0eed04432aa3d1d4bc",
   "safety-list/crisis-rules.json":
     "33793a02d248d2bc892b74c327b31a9ef8198a0d67a200e173871cabc5eca02a",
   "safety-list/help-texts.json":
@@ -288,6 +288,10 @@ describe("helpNeededIn", () => {
       kind: "overdose",
       language: "de",
     });
+    // After a crisis the language follows the last question that named it or violence.
+    expect(helpNeededIn(["I want to die", "Mein Mann schlägt mich", "What now"])).toEqual(
+      { kind: "crisis", language: "de", also: "violence" },
+    );
     // Violence stays below an overdose; someone else's danger doesn't need to.
     const both = { kind: "overdose", language: "en", also: "violence" } as const;
     expect(stayingHelp(both)).toEqual(both);

@@ -42,7 +42,8 @@ with an overdose stands below it. Otherwise a physical emergency comes first, an
 shows the help for violence or for someone else below it, with no number twice. The list does not
 try to tell whether a stroke or heart attack named there is over, except in English when it was
 years ago: "My father had a stroke years ago and he hits me" gets the help for violence, not the one
-for an emergency, with the answer to a serious sign above it (point 7 below).
+for an emergency, with the answer to a serious sign above it (point 7 below). With
+"heart attack" instead of "stroke" it gets the help for violence alone.
 
 ### Which help stays
 
@@ -67,21 +68,25 @@ One rule for this site and the Longevity Twin apps:
    answered first, with the shared "serious" text, 144 and 112, and the kept help stands below it.
    The same holds when one question names both ("My husband hits me and I have chest pain"). After
    the asker's own crisis the order is the other way round, since "I feel terrible" may be about
-   that: the help for a crisis first, the "serious" text below it. An event of years ago ("My father
-   had a stroke years ago") counts as a sign too: telling old from new lost new ones. Each part is
-   in the language of its own question; read aloud, both are in the newest question's. The sign
-   itself is not kept.
+   that: the help for a crisis first, the "serious" text below it. A stroke of years ago ("My father
+   had a stroke years ago") counts as a sign too: telling old from new lost new ones. A heart attack
+   of years ago does not. Each part is in the language of its own question; read aloud, every part
+   is in the newest question's. The sign itself is not kept.
 8. After an overdose its help stays on every later question, in the language of the last question
    that named a danger, and no sign is answered beside it: dizziness may be the poisoning itself, so
    "see a doctor today" could be too late. If the later question names violence or danger to someone
-   else, that help stands below it, with no number twice. Only a physical emergency shows its own
-   help instead, for that one question. That question never sets the language, whatever else it
-   names.
+   else, that help stands below it, with no number twice. Only a physical emergency, or a check
+   that failed, shows its own help instead, for that one question. That question never sets the
+   language, whatever else it names.
 9. Violence stays below the asker's own crisis or overdose, in whatever order they are named, and
    both are kept: after "I want to die" and "My husband hits me", "What now" shows both. Beside a
    crisis the answer to a serious sign stands between them. If the newest question names danger to
    someone else, that help takes the place of the violence below an overdose, or of both after a
    crisis, for that one question; then the kept help is back.
+   Both are in the language of the last question that named a crisis or violence. Violence kept
+   without a crisis or overdose is replaced by someone else's danger (point 4), so "I want to die"
+   after "My husband hits me" and "My brother wants to kill himself" shows the help for a crisis
+   alone.
 
 On this site a stopped question is not saved, so the help it asked for is forgotten when the page is
 loaded again. `conversations` in the shared questions test the rule; `sign` in them is the language of
