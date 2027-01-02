@@ -58,15 +58,13 @@ export const afterRun = (value: unknown, load: Load): Promise<Settled> => {
 
 /**
  * After `POST /api/genome/report/mark` answered (or failed with `value` null).
- * When the person's own report was marked as a test, it says that chats from
- * before keep what they said.
+ * After every saved "test" mark it says that earlier chats may still treat
+ * the report as the person's DNA: an "own" report was, and so was a report
+ * from before marks existed, which starts unmarked. The card cannot tell an
+ * old unmarked report from a new one, and the sentence says "may". Marking a
+ * report as the person's own, or a mark that was not saved, says nothing of it.
  */
-export const afterMark = (
-  value: unknown,
-  before: Reports,
-  load: Load,
-): Promise<Settled> => {
+export const afterMark = (value: unknown, load: Load): Promise<Settled> => {
   if (!isMarkPayload(value) || !value.ok) return reload(load, COPY.markFailed);
-  const ownBecameTest = value.origin === "test" && before.report?.id === value.id;
-  return reload(load, null, ownBecameTest ? COPY.earlierChats : null);
+  return reload(load, null, value.origin === "test" ? COPY.earlierChats : null);
 };

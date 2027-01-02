@@ -238,7 +238,7 @@ export const GenomeReport = ({ preview }: GenomeReportProps) => {
     })
       .then((response) => response.json())
       .catch(() => null)
-      .then((value: unknown) => afterMark(value, { report, others }, loadReports))
+      .then((value: unknown) => afterMark(value, loadReports))
       .then(settle)
       .finally(() => setMarking(false));
   };
