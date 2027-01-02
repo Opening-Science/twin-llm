@@ -15,6 +15,12 @@ import { organLabels } from "./organ-labels";
 import { type OrganPageLink, type OrganPageModel } from "./organ-page";
 import { OrganPersonChip, OrganPersonProvider } from "./organ-person";
 import { OrganStage } from "./organ-stage";
+import {
+  OrganPicture,
+  OrganPictureFacts,
+  type OrganScanParts,
+  OrganViewProvider,
+} from "./organ-view";
 
 const COPY = ORGAN_PAGE_COPY;
 
@@ -47,12 +53,17 @@ export const LinkRow = ({
  * mode the header and "Your data" name the same synthetic person; on a
  * person's own install no person is read, and "Your data" says that their own
  * values are not on the page yet.
+ *
+ * Where an open example scan shows the organ, 3D | Scan on the picture turns it to
+ * that scan's slices, and the panel then says whose scan it is instead of what the
+ * atlas draws.
  */
 export const OrganScreen = ({
   model,
   atlasId,
   demoPerson,
   regionsUrl = null,
+  scan = null,
 }: Readonly<{
   model: OrganPageModel;
   atlasId: AtlasId;
@@ -60,9 +71,54 @@ export const OrganScreen = ({
   demoPerson: boolean;
   /** The file of the organ's regions, where one is installed: the brain's lobes. */
   regionsUrl?: string | null;
+  /** The organ on an open example scan; null where none shows it. */
+  scan?: OrganScanParts | null;
 }>) => {
   const atlas = ATLASES[atlasId];
   const organ = model.title.toLowerCase();
+  const stage = (
+    <OrganStage
+      atlasId={atlasId}
+      title={model.title}
+      page={model}
+      labels={organLabels(model.parts)}
+      regionsUrl={regionsUrl}
+    />
+  );
+  const atlasFacts = (
+    <Card as="section" className="flex flex-col gap-3">
+      <h2 className="text-base font-medium">{COPY.inPicture}</h2>
+      <ul className="divide-border flex flex-col divide-y text-sm">
+        {model.parts.map((part, index) => (
+          <Fragment key={part.group}>
+            <li className="py-2 first:pt-0 last:pb-0">
+              {part.href === null ? (
+                <span>{part.label}</span>
+              ) : (
+                <Link href={part.href} className="underline underline-offset-2">
+                  {part.label}
+                </Link>
+              )}
+            </li>
+            {index === 0 ? <AreaList /> : null}
+          </Fragment>
+        ))}
+      </ul>
+      <LinkRow label={COPY.sides} links={model.sides} />
+      <p className="text-sm">{COPY.reference(organ)}</p>
+      <p className="text-muted-foreground text-caption">
+        {atlas.name}. {atlas.attribution} {ANATOMY_CHANGES_NOTE}{" "}
+        <a
+          href={atlas.licenceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2"
+        >
+          {COPY.licence}
+        </a>
+      </p>
+    </Card>
+  );
   const screen = (
     <div className="flex flex-col gap-6 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -74,13 +130,7 @@ export const OrganScreen = ({
       </header>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-2">
-          <OrganStage
-            atlasId={atlasId}
-            title={model.title}
-            page={model}
-            labels={organLabels(model.parts)}
-            regionsUrl={regionsUrl}
-          />
+          <OrganPicture stage={stage} scan={scan?.picture ?? null} />
           <LinkRow label={COPY.nearby} links={model.nearby} />
         </div>
         <aside className="flex min-w-0 flex-col gap-3">
@@ -89,46 +139,17 @@ export const OrganScreen = ({
           ) : (
             <OrganDataView state={{ kind: "own" }} organ={organ} />
           )}
-          <Card as="section" className="flex flex-col gap-3">
-            <h2 className="text-base font-medium">{COPY.inPicture}</h2>
-            <ul className="divide-border flex flex-col divide-y text-sm">
-              {model.parts.map((part, index) => (
-                <Fragment key={part.group}>
-                  <li className="py-2 first:pt-0 last:pb-0">
-                    {part.href === null ? (
-                      <span>{part.label}</span>
-                    ) : (
-                      <Link href={part.href} className="underline underline-offset-2">
-                        {part.label}
-                      </Link>
-                    )}
-                  </li>
-                  {index === 0 ? <AreaList /> : null}
-                </Fragment>
-              ))}
-            </ul>
-            <LinkRow label={COPY.sides} links={model.sides} />
-            <p className="text-sm">{COPY.reference(organ)}</p>
-            <p className="text-muted-foreground text-caption">
-              {atlas.name}. {atlas.attribution} {ANATOMY_CHANGES_NOTE}{" "}
-              <a
-                href={atlas.licenceUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="underline underline-offset-2"
-              >
-                {COPY.licence}
-              </a>
-            </p>
-          </Card>
+          <OrganPictureFacts stage={atlasFacts} scan={scan?.facts ?? null} />
         </aside>
       </div>
     </div>
   );
   // One read of the synthetic people serves the header and the panel.
   return (
-    <AreasDrawnProvider>
-      {demoPerson ? <OrganPersonProvider>{screen}</OrganPersonProvider> : screen}
-    </AreasDrawnProvider>
+    <OrganViewProvider>
+      <AreasDrawnProvider>
+        {demoPerson ? <OrganPersonProvider>{screen}</OrganPersonProvider> : screen}
+      </AreasDrawnProvider>
+    </OrganViewProvider>
   );
 };

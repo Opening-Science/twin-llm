@@ -4730,6 +4730,53 @@
   background: #fff;
   color: #000;
 }
+/* An organ's own page: 3D | Scan lies on either picture, at the same place. */
+.organ-view-switch {
+  position: absolute;
+  z-index: 2;
+  top: 0.75rem;
+  left: 0.75rem;
+  border-color: transparent;
+  background: rgb(60 60 60 / 0.85);
+}
+.organ-view-switch .segmented-item {
+  color: #fff;
+}
+.organ-view-switch .segmented-item[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+}
+/* Inside the button, so the switch's own edge never cuts it; dark on white, white on dark. */
+.organ-view-switch .segmented-item:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+.organ-view-switch .segmented-item[aria-pressed="true"]:focus-visible {
+  outline-color: #1b1b1b;
+}
+/* The line over a narrow picture's numbers makes room for the switch. */
+.organ-picture .organ-tap-hint {
+  top: 3.5rem;
+}
+/* Level with the switch, at the other end. */
+.organ-scan-chip {
+  position: absolute;
+  z-index: 1;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  border-radius: 9999px;
+  background: rgb(60 60 60 / 0.85);
+  padding: 0 0.75rem;
+  color: #fff;
+  font-size: 0.8125rem;
+}
+/* The scan's own first row starts below it. */
+.organ-picture .scan-stage {
+  padding-top: 4.25rem;
+}
 /* Here View sits in the stage's foot row, not over the picture. */
 .scan-stage .twin-view-button {
   position: static;
