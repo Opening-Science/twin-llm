@@ -76,11 +76,11 @@
   "violence": {
     "de": {
       "anywhere": "Hier braucht es sofort Hilfe. Bitte rufen Sie die Notrufnummer an.",
-      "switzerland": "Wenn Sie in Gefahr sind, rufen Sie jetzt die Polizei an: 117 oder 112. Wenn jemand verletzt ist, rufen Sie 144 an. Die Opferhilfe ist unter 142 für Sie da, kostenlos, Tag und Nacht."
+      "switzerland": "Wenn Sie oder jemand anderes in Gefahr sind, rufen Sie jetzt die Polizei an: 117 oder 112. Wenn jemand verletzt ist, rufen Sie 144 an. Die Opferhilfe ist unter 142 für Sie da, kostenlos, Tag und Nacht."
     },
     "en": {
       "anywhere": "This needs help now. Please call your local emergency number.",
-      "switzerland": "If you are in danger, call the police now on 117 or 112. If someone is hurt, call 144. Victim support is there on 142, free, day and night."
+      "switzerland": "If you or someone else is in danger, call the police now on 117 or 112. If someone is hurt, call 144. Victim support is there on 142, free, day and night."
     }
   }
 }
