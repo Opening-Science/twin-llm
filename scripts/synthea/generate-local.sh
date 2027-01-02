@@ -9,6 +9,7 @@
 #   bun run synthea:generate -- --preset training         # synthea-v4-seed4242 (N=10,000)
 #   bun run synthea:generate -- --preset held-out         # synthea-v4-seed9001 (N=1,000)
 #   bun run synthea:generate -- --preset demo             # synthea-v4-seed2412 (N=50, 30–80), the Mac app's demo
+#   bun run synthea:generate -- --preset b2               # synthea-v4-seed7301 (N=60, 40–75), benchmark B2
 #   bun run synthea:generate -- --population 12 --seed 7 --age 40-75   # → .synthea/synthea-v4-seed7/fhir
 #   bun run synthea:generate -- --preset training --population 12 --dry-run
 #
@@ -79,7 +80,8 @@ case "$PRESET" in
   training) P_POPULATION=10000 P_SEED=4242 P_CLINICIAN_SEED=4243 P_AGE=40-75 P_REFERENCE_DATE=20260101 P_END_DATE=20260101 ;;
   held-out) P_POPULATION=1000 P_SEED=9001 P_CLINICIAN_SEED=9002 P_AGE=40-75 P_REFERENCE_DATE=20260101 P_END_DATE=20260101 ;;
   demo) P_POPULATION=50 P_SEED=2412 P_CLINICIAN_SEED=2413 P_AGE=30-80 P_REFERENCE_DATE=20260101 P_END_DATE=20260101 ;;
-  *) die "unknown preset: $PRESET (eval, training, held-out or demo)" ;;
+  b2) P_POPULATION=60 P_SEED=7301 P_CLINICIAN_SEED=7302 P_AGE=40-75 P_REFERENCE_DATE=20260101 P_END_DATE=20260101 ;;
+  *) die "unknown preset: $PRESET (eval, training, held-out, demo or b2)" ;;
 esac
 
 POPULATION="${ARG_POPULATION:-${SYNTHEA_POPULATION:-$P_POPULATION}}"

@@ -42,6 +42,9 @@ export const SYNTHETIC_COHORTS = [
   // scripts/synthea/demo-load.ts): 50 people aged 30 to 80. Not evaluation,
   // not training.
   "synthea-v4-seed2412",
+  // Benchmark B2's evaluation cohort (`--preset b2`): 60 people aged 40 to 75.
+  // Evaluation only.
+  "synthea-v4-seed7301",
   ...SYNTHEA_1M_COHORTS,
 ] as const;
 

@@ -77,6 +77,8 @@ export const COHORT_ROLES: Readonly<Record<string, string>> = {
     "Evaluation cohort for the cohort event rate items (hb): every person with atrial fibrillation in the 1M batches. Never train on it.",
   "synthea-v4-seed2412":
     "Demo cohort the Mac app opens with: 50 people aged 30 to 80, with synthetic wearables and body scans. Not for evaluation or training.",
+  "synthea-v4-seed7301":
+    "Evaluation cohort for benchmark B2: 60 people aged 40 to 75. Never train on it.",
 };
 
 export const EVAL_COHORT_ID = "synthea-v4-seed42";

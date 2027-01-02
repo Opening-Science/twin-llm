@@ -70,6 +70,7 @@ describe("the S7 cohort recipe", () => {
       "synthea-v4-seed42",
       "synthea-v4-s7",
       "synthea-v4-1m-af",
+      "synthea-v4-seed7301",
     ]);
     expect((DEMO_COHORTS as readonly string[]).includes(S7_COHORT_ID)).toBe(false);
   });

@@ -59,6 +59,19 @@ export const COHORT_PRESETS = {
     endDate: "20260101",
     out: ".synthea/synthea-v4-seed2412",
   },
+  // Benchmark B2: a fresh evaluation cohort, never used for training, tuning
+  // or writing training data. B1 keeps synthea-v4-seed42.
+  b2: {
+    cohortId: "synthea-v4-seed7301",
+    role: "evaluation",
+    population: 60,
+    seed: 7301,
+    clinicianSeed: 7302,
+    age: "40-75",
+    referenceDate: "20260101",
+    endDate: "20260101",
+    out: ".synthea/synthea-v4-seed7301",
+  },
 } as const;
 
 export type CohortPresetName = keyof typeof COHORT_PRESETS;
@@ -71,6 +84,14 @@ export type CohortPresetName = keyof typeof COHORT_PRESETS;
  */
 export const EVAL_CONTENT_SHA256 =
   "f4941fab7a56e17f9dd66b6b6e0fbed379dab8c564c6024831c5fd4aa0ba09eb";
+
+/**
+ * `contentSha256` of `--preset b2` (68 patient files), the cohort benchmark
+ * B2's answer key is built from. Two runs on an arm64 Mac (Java 21), the
+ * second under TZ=America/New_York, gave this value.
+ */
+export const B2_CONTENT_SHA256 =
+  "225eb9066dbc09a080c5579e83d386ac8b84ba3340a57d679fe1dc6f5749d097";
 
 /**
  * `contentSha256` of `--preset demo` (60 patient files: 50 living, 10 who
@@ -154,4 +175,6 @@ export const EVALUATION_COHORT_IDS: readonly string[] = [
   S7_COHORT_ID,
   // The AF subset of the 1M batches the hb items read (#293).
   "synthea-v4-1m-af",
+  // Benchmark B2's cohort.
+  COHORT_PRESETS.b2.cohortId,
 ];

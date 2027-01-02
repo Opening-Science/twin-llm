@@ -55,6 +55,7 @@ const GATED: Readonly<Record<string, Gated>> = {
   "eval:answer-key:v1h": ANSWER_KEY,
   "eval:answer-key:v1f": ANSWER_KEY,
   "eval:answer-key:c3": ANSWER_KEY,
+  "eval:answer-key:b2": ANSWER_KEY,
   "disclosure:prepare": {
     entry: "scripts/disclosure/prepare.ts",
     gate: "scripts/disclosure/prepare.ts",
@@ -68,6 +69,16 @@ const GATED: Readonly<Record<string, Gated>> = {
   eval: {
     entry: "scripts/evaluation/run-eval.ts",
     gate: "scripts/evaluation/eval-runner.ts",
+    scope: "evaluation",
+  },
+  "eval:b2": {
+    entry: "scripts/evaluation/run-eval.ts",
+    gate: "scripts/evaluation/eval-runner.ts",
+    scope: "evaluation",
+  },
+  "eval:b2:set": {
+    entry: "scripts/evaluation/b2-set.ts",
+    gate: "scripts/evaluation/b2-set.ts",
     scope: "evaluation",
   },
   "eval:report": {

@@ -50,6 +50,7 @@ import { S7_ARMS, S7_COHORT_DIR, S7_RECIPE } from "../synthea/s7-cohort";
 import {
   type AnswerKey,
   answerKeySchema,
+  B2_COHORT_ID,
   COHORT_ID,
   type EvalCohortId,
   type KeyEntry,
@@ -95,6 +96,16 @@ export const S7_COHORT_GENERATION = {
   end_date: S7_RECIPE.endDate,
 } as const;
 
+/** How benchmark B2's cohort was generated (`--preset b2`). */
+export const B2_COHORT_GENERATION = {
+  synthea_version: "v4.0.0",
+  seed: COHORT_PRESETS.b2.seed,
+  population: COHORT_PRESETS.b2.population,
+  age: COHORT_PRESETS.b2.age,
+  reference_date: COHORT_PRESETS.b2.referenceDate,
+  end_date: COHORT_PRESETS.b2.endDate,
+} as const;
+
 /** Where the AF subset's record is committed: recipe, batches, ids and checksum. */
 export const HB_MANIFEST_PATH = "evaluation/cohorts/synthea-v4-1m-af.manifest.json";
 
@@ -134,7 +145,9 @@ export const cohortGeneration = (cohortId: EvalCohortId) =>
             population: arm.population,
           })),
         }
-      : COHORT_GENERATION;
+      : cohortId === B2_COHORT_ID
+        ? B2_COHORT_GENERATION
+        : COHORT_GENERATION;
 
 /** Where the patient files of a cohort are on disk after generating or loading it. */
 export const fhirDirOf = (cohortId: EvalCohortId): string =>
@@ -142,7 +155,9 @@ export const fhirDirOf = (cohortId: EvalCohortId): string =>
     ? `${HB_COHORT_DIR}/fhir`
     : cohortId === S7_COHORT_ID
       ? `${S7_COHORT_DIR}/fhir`
-      : EVAL_FHIR_DIR;
+      : cohortId === B2_COHORT_ID
+        ? `${COHORT_PRESETS.b2.out}/fhir`
+        : EVAL_FHIR_DIR;
 
 /** `contentSha256` from a committed cohort manifest, so 100 GB need not be hashed per build. */
 export const manifestContentSha256 = (text: string): string => {

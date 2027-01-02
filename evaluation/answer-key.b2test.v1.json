@@ -1,0 +1,3155 @@
+{
+  "schema_version": "twin-llm.eval.answer-key.v1",
+  "generator_version": "2",
+  "cohort": {
+    "id": "synthea-v4-seed7301",
+    "synthea_version": "v4.0.0",
+    "seed": 7301,
+    "population": 60,
+    "age": "40-75",
+    "reference_date": "20260101",
+    "end_date": "20260101",
+    "subjects": 68,
+    "content_sha256": "225eb9066dbc09a080c5579e83d386ac8b84ba3340a57d679fe1dc6f5749d097"
+  },
+  "open_twin_sha": "aa92cf40713ffd3f4e1d5682ea3ae324ad1e4c7a",
+  "questions_sha256": "6a67621626a857d2d13be7ac67831508ddf0cb8831079dd6d5dfa5f234a36264",
+  "actor": "eval-answer-key",
+  "generated_on": "2027-01-01",
+  "entries": {
+    "Q-S1-B01": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "aa45e834-69a9-33be-f60a-872af0dd4a24",
+          "loinc": "39156-5",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 3,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "aa45e834-69a9-33be-f60a-872af0dd4a24",
+          "loinc": "39156-5",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "slope_per_day",
+        "value": 0.0016448291998128206,
+        "unit": "kg/m2/d",
+        "n": 3,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "aa45e834-69a9-33be-f60a-872af0dd4a24",
+          "loinc": "39156-5",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "fitted_first",
+        "value": 28.299326158165652,
+        "unit": "kg/m2",
+        "n": 3,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "aa45e834-69a9-33be-f60a-872af0dd4a24",
+          "loinc": "39156-5",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "fitted_last",
+        "value": 28.90955779129621,
+        "unit": "kg/m2",
+        "n": 3,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B03": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "ec5849d7-ac52-e9b6-220e-b0b7acd14d0d",
+          "loinc": "8480-6",
+          "start": "2016-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 3,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2016-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "ec5849d7-ac52-e9b6-220e-b0b7acd14d0d",
+          "loinc": "8480-6",
+          "start": "2016-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "slope_per_day",
+        "value": 0.032818532818532815,
+        "unit": "mm[Hg]/d",
+        "n": 3,
+        "windows": [{ "start": "2016-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "ec5849d7-ac52-e9b6-220e-b0b7acd14d0d",
+          "loinc": "8480-6",
+          "start": "2016-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "fitted_first",
+        "value": 120.97297297297297,
+        "unit": "mm[Hg]",
+        "n": 3,
+        "windows": [{ "start": "2016-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "ec5849d7-ac52-e9b6-220e-b0b7acd14d0d",
+          "loinc": "8480-6",
+          "start": "2016-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "fitted_last",
+        "value": 132.2297297297297,
+        "unit": "mm[Hg]",
+        "n": 3,
+        "windows": [{ "start": "2016-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B09": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "a4d4d726-30b1-5b19-1b80-11f8a0ff2522",
+          "loinc": "39156-5",
+          "start": "2017-01-01T00:00:00Z",
+          "end": "2018-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 6,
+        "unit": null,
+        "n": 6,
+        "windows": [{ "start": "2017-01-01T00:00:00Z", "end": "2018-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "a4d4d726-30b1-5b19-1b80-11f8a0ff2522",
+          "loinc": "39156-5",
+          "start": "2017-01-01T00:00:00Z",
+          "end": "2018-12-31T23:59:59Z"
+        },
+        "path": "slope_per_day",
+        "value": -7.708105887708181e-34,
+        "unit": "kg/m2/d",
+        "n": 6,
+        "windows": [{ "start": "2017-01-01T00:00:00Z", "end": "2018-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "a4d4d726-30b1-5b19-1b80-11f8a0ff2522",
+          "loinc": "39156-5",
+          "start": "2017-01-01T00:00:00Z",
+          "end": "2018-12-31T23:59:59Z"
+        },
+        "path": "fitted_first",
+        "value": 30.150000000000002,
+        "unit": "kg/m2",
+        "n": 6,
+        "windows": [{ "start": "2017-01-01T00:00:00Z", "end": "2018-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "a4d4d726-30b1-5b19-1b80-11f8a0ff2522",
+          "loinc": "39156-5",
+          "start": "2017-01-01T00:00:00Z",
+          "end": "2018-12-31T23:59:59Z"
+        },
+        "path": "fitted_last",
+        "value": 30.150000000000002,
+        "unit": "kg/m2",
+        "n": 6,
+        "windows": [{ "start": "2017-01-01T00:00:00Z", "end": "2018-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B10": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "db00070b-85dd-c80f-7029-aa966346896c",
+          "loinc": "9279-1",
+          "start": "2012-01-01T00:00:00Z",
+          "end": "2015-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 3,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2012-01-01T00:00:00Z", "end": "2015-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "db00070b-85dd-c80f-7029-aa966346896c",
+          "loinc": "9279-1",
+          "start": "2012-01-01T00:00:00Z",
+          "end": "2015-12-31T23:59:59Z"
+        },
+        "path": "slope_per_day",
+        "value": -0.0026954177897574125,
+        "unit": "/min/d",
+        "n": 3,
+        "windows": [{ "start": "2012-01-01T00:00:00Z", "end": "2015-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "db00070b-85dd-c80f-7029-aa966346896c",
+          "loinc": "9279-1",
+          "start": "2012-01-01T00:00:00Z",
+          "end": "2015-12-31T23:59:59Z"
+        },
+        "path": "fitted_first",
+        "value": 16,
+        "unit": "/min",
+        "n": 3,
+        "windows": [{ "start": "2012-01-01T00:00:00Z", "end": "2015-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "db00070b-85dd-c80f-7029-aa966346896c",
+          "loinc": "9279-1",
+          "start": "2012-01-01T00:00:00Z",
+          "end": "2015-12-31T23:59:59Z"
+        },
+        "path": "fitted_last",
+        "value": 14,
+        "unit": "/min",
+        "n": 3,
+        "windows": [{ "start": "2012-01-01T00:00:00Z", "end": "2015-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B11": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "d9746f9d-957b-7dfd-23d0-b01a7d52b7cc",
+          "loinc": "29463-7",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2019-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 3,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "d9746f9d-957b-7dfd-23d0-b01a7d52b7cc",
+          "loinc": "29463-7",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2019-12-31T23:59:59Z"
+        },
+        "path": "slope_per_day",
+        "value": 0,
+        "unit": "kg/d",
+        "n": 3,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "d9746f9d-957b-7dfd-23d0-b01a7d52b7cc",
+          "loinc": "29463-7",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2019-12-31T23:59:59Z"
+        },
+        "path": "fitted_first",
+        "value": 76.8,
+        "unit": "kg",
+        "n": 3,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "d9746f9d-957b-7dfd-23d0-b01a7d52b7cc",
+          "loinc": "29463-7",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2019-12-31T23:59:59Z"
+        },
+        "path": "fitted_last",
+        "value": 76.8,
+        "unit": "kg",
+        "n": 3,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B12": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "c7c72a28-eee7-5adf-9847-dab910cf7c62",
+          "loinc": "29463-7",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2020-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 4,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "c7c72a28-eee7-5adf-9847-dab910cf7c62",
+          "loinc": "29463-7",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2020-12-31T23:59:59Z"
+        },
+        "path": "slope_per_day",
+        "value": 0.005876934089855593,
+        "unit": "kg/d",
+        "n": 4,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "c7c72a28-eee7-5adf-9847-dab910cf7c62",
+          "loinc": "29463-7",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2020-12-31T23:59:59Z"
+        },
+        "path": "fitted_first",
+        "value": 91.26254158623239,
+        "unit": "kg",
+        "n": 4,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "c7c72a28-eee7-5adf-9847-dab910cf7c62",
+          "loinc": "29463-7",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2020-12-31T23:59:59Z"
+        },
+        "path": "fitted_last",
+        "value": 95.62322668090523,
+        "unit": "kg",
+        "n": 4,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B13": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "581ca75a-45aa-cfce-173c-699a270e07cd",
+          "loinc": "2339-0",
+          "start": "2023-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 3,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2023-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "581ca75a-45aa-cfce-173c-699a270e07cd",
+          "loinc": "2339-0",
+          "start": "2023-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "slope_per_day",
+        "value": 0.008340482573726543,
+        "unit": "mg/dL/d",
+        "n": 3,
+        "windows": [{ "start": "2023-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "581ca75a-45aa-cfce-173c-699a270e07cd",
+          "loinc": "2339-0",
+          "start": "2023-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "fitted_first",
+        "value": 69.30238605898123,
+        "unit": "mg/dL",
+        "n": 3,
+        "windows": [{ "start": "2023-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "581ca75a-45aa-cfce-173c-699a270e07cd",
+          "loinc": "2339-0",
+          "start": "2023-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "fitted_last",
+        "value": 75.43264075067025,
+        "unit": "mg/dL",
+        "n": 3,
+        "windows": [{ "start": "2023-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B16": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "87816781-ebf8-4d7b-6f09-02f19998baa9",
+          "loinc": ["9279-1"]
+        },
+        "path": "rows.0.value",
+        "value": 14,
+        "unit": "/min",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B17": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "3a4f23c6-177d-fe02-4573-73cd50c8a2ca",
+          "loinc": ["8462-4"]
+        },
+        "path": "rows.0.value",
+        "value": 106,
+        "unit": "mm[Hg]",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B19": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "72fd5eb4-815c-2a4f-1ad6-7ef8648e9805",
+          "loinc": ["18262-6"]
+        },
+        "path": "rows.0.value",
+        "value": 122.57,
+        "unit": "mg/dL",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B20": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "31af5cea-dd00-8aa3-cd7a-d4a8d0cc3f9b",
+          "loinc": ["9279-1"]
+        },
+        "path": "rows.0.value",
+        "value": 14,
+        "unit": "/min",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B24": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "09bc8d0b-418a-478e-0a62-1362d95081b8",
+          "loinc": ["8480-6"]
+        },
+        "path": "rows.0.value",
+        "value": 146,
+        "unit": "mm[Hg]",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B25": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "3d62ec86-aa40-9697-eb0f-7b45698c615f",
+          "loinc": ["8867-4"]
+        },
+        "path": "rows.0.value",
+        "value": 94,
+        "unit": "/min",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B27": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "6e5864cd-e25e-3e94-a550-b21bbfc666e0",
+          "loinc": "2571-8",
+          "start": "2013-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 1,
+        "unit": null,
+        "n": 1,
+        "windows": [{ "start": "2013-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B30": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "8414bf27-b015-0d3f-0125-daddbeaf40db",
+          "loinc": "18262-6",
+          "start": "2022-01-01T00:00:00Z",
+          "end": "2024-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 1,
+        "unit": null,
+        "n": 1,
+        "windows": [{ "start": "2022-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B31": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "0e62cc56-2447-8c85-9a80-934c4ecfee4e",
+          "loinc": "8867-4",
+          "start": "2021-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 5,
+        "unit": null,
+        "n": 5,
+        "windows": [{ "start": "2021-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B32": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "a599f9cd-5839-f2c6-10f0-4f95f81466de",
+          "loinc": "9279-1",
+          "start": "2017-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 5,
+        "unit": null,
+        "n": 5,
+        "windows": [{ "start": "2017-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B35": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "cb39984c-61f6-20a3-23e7-84a8d3136c9a",
+          "loinc": "2093-3",
+          "start": "2022-01-01T00:00:00Z",
+          "end": "2022-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 2,
+        "unit": null,
+        "n": 2,
+        "windows": [{ "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "mean",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "cb39984c-61f6-20a3-23e7-84a8d3136c9a",
+          "loinc": "2093-3",
+          "start": "2022-01-01T00:00:00Z",
+          "end": "2022-12-31T23:59:59Z"
+        },
+        "path": "mean",
+        "value": 153.165,
+        "unit": "mg/dL",
+        "n": 2,
+        "windows": [{ "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B40": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "3593c0fb-1c46-4fe5-dc5b-c87b45084c0b",
+          "loinc": "2085-9",
+          "start": "2025-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 5,
+        "unit": null,
+        "n": 5,
+        "windows": [{ "start": "2025-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "mean",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "3593c0fb-1c46-4fe5-dc5b-c87b45084c0b",
+          "loinc": "2085-9",
+          "start": "2025-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "mean",
+        "value": 34.1318,
+        "unit": "mg/dL",
+        "n": 5,
+        "windows": [{ "start": "2025-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B41": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "891c7b07-08aa-8f5c-f3e0-01e6d7b97d8c",
+          "loinc": "8480-6",
+          "start": "2021-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 2,
+        "unit": null,
+        "n": 2,
+        "windows": [{ "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "mean",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "891c7b07-08aa-8f5c-f3e0-01e6d7b97d8c",
+          "loinc": "8480-6",
+          "start": "2021-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "mean",
+        "value": 131.5,
+        "unit": "mm[Hg]",
+        "n": 2,
+        "windows": [{ "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B42": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "c9fda061-05f3-1fef-3940-b4fa24f27a2b",
+          "loinc": "2339-0",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2024-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 2,
+        "unit": null,
+        "n": 2,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "mean",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "c9fda061-05f3-1fef-3940-b4fa24f27a2b",
+          "loinc": "2339-0",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2024-12-31T23:59:59Z"
+        },
+        "path": "mean",
+        "value": 93.74,
+        "unit": "mg/dL",
+        "n": 2,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B43": [
+      {
+        "name": "value",
+        "tool": "range_position",
+        "args": {
+          "subject_ref": "4a49e72a-ed84-67ce-cceb-bd1174294de0",
+          "loinc": "2093-3",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z",
+          "pick": "latest"
+        },
+        "path": "value",
+        "value": 193.83,
+        "unit": "mg/dL",
+        "n": 1,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B44": [
+      {
+        "name": "value",
+        "tool": "range_position",
+        "args": {
+          "subject_ref": "95705dd2-556a-a98c-3106-3b0a796510b6",
+          "loinc": "2093-3",
+          "start": "2023-01-01T00:00:00Z",
+          "end": "2024-12-31T23:59:59Z",
+          "pick": "latest"
+        },
+        "path": "value",
+        "value": 190.9,
+        "unit": "mg/dL",
+        "n": 2,
+        "windows": [{ "start": "2023-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B47": [
+      {
+        "name": "value",
+        "tool": "range_position",
+        "args": {
+          "subject_ref": "916ad8f9-add7-41bd-dcb1-490b4f444626",
+          "loinc": "4548-4",
+          "start": "2022-01-01T00:00:00Z",
+          "end": "2022-12-31T23:59:59Z",
+          "pick": "latest"
+        },
+        "path": "value",
+        "value": 3.96,
+        "unit": "%",
+        "n": 1,
+        "windows": [{ "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B50": [
+      {
+        "name": "n",
+        "tool": "conditions_timeline",
+        "args": {
+          "subject_ref": "1e48475d-3b96-9c22-911b-b2fdf3f702fc",
+          "start": "2001-01-01T00:00:00Z",
+          "end": "2001-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 11,
+        "unit": null,
+        "n": 11,
+        "windows": [{ "start": "2001-01-01T00:00:00Z", "end": "2001-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "n_codes",
+        "tool": "conditions_timeline",
+        "args": {
+          "subject_ref": "1e48475d-3b96-9c22-911b-b2fdf3f702fc",
+          "start": "2001-01-01T00:00:00Z",
+          "end": "2001-12-31T23:59:59Z"
+        },
+        "path": "n_codes",
+        "value": 11,
+        "unit": null,
+        "n": 11,
+        "windows": [{ "start": "2001-01-01T00:00:00Z", "end": "2001-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B52": [
+      {
+        "name": "n",
+        "tool": "conditions_timeline",
+        "args": {
+          "subject_ref": "929bf71e-2d3d-5e52-1dcf-045d7ad5b082",
+          "start": "2015-01-01T00:00:00Z",
+          "end": "2015-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 14,
+        "unit": null,
+        "n": 14,
+        "windows": [{ "start": "2015-01-01T00:00:00Z", "end": "2015-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "n_codes",
+        "tool": "conditions_timeline",
+        "args": {
+          "subject_ref": "929bf71e-2d3d-5e52-1dcf-045d7ad5b082",
+          "start": "2015-01-01T00:00:00Z",
+          "end": "2015-12-31T23:59:59Z"
+        },
+        "path": "n_codes",
+        "value": 14,
+        "unit": null,
+        "n": 14,
+        "windows": [{ "start": "2015-01-01T00:00:00Z", "end": "2015-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B53": [
+      {
+        "name": "n",
+        "tool": "conditions_timeline",
+        "args": {
+          "subject_ref": "b69f1111-802e-6dd1-e2ba-96be72636fc8",
+          "start": "2023-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 14,
+        "unit": null,
+        "n": 14,
+        "windows": [{ "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "n_codes",
+        "tool": "conditions_timeline",
+        "args": {
+          "subject_ref": "b69f1111-802e-6dd1-e2ba-96be72636fc8",
+          "start": "2023-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "n_codes",
+        "value": 14,
+        "unit": null,
+        "n": 14,
+        "windows": [{ "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B54": [
+      {
+        "name": "n",
+        "tool": "medications_timeline",
+        "args": {
+          "subject_ref": "93eb1063-d83a-aea6-22a3-154d6b654873",
+          "start": "2023-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 1,
+        "unit": null,
+        "n": 1,
+        "windows": [{ "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "n_codes",
+        "tool": "medications_timeline",
+        "args": {
+          "subject_ref": "93eb1063-d83a-aea6-22a3-154d6b654873",
+          "start": "2023-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "n_codes",
+        "value": 1,
+        "unit": null,
+        "n": 1,
+        "windows": [{ "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-B57": [
+      {
+        "name": "n",
+        "tool": "medications_timeline",
+        "args": {
+          "subject_ref": "532b9270-c329-63db-46e2-91c1fec7c925",
+          "start": "2017-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 3,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "n_codes",
+        "tool": "medications_timeline",
+        "args": {
+          "subject_ref": "532b9270-c329-63db-46e2-91c1fec7c925",
+          "start": "2017-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "n_codes",
+        "value": 3,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B02": [
+      {
+        "name": "robust_z",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "51bb7705-77ab-2a7d-c254-6d1ccb9269ed",
+          "loinc": "8867-4",
+          "baseline": { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "target": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "robust_z",
+        "value": -3.4567651423175505,
+        "unit": null,
+        "n": 5,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "baseline_median",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "51bb7705-77ab-2a7d-c254-6d1ccb9269ed",
+          "loinc": "8867-4",
+          "baseline": { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "target": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "baseline.median",
+        "value": 89,
+        "unit": "/min",
+        "n": 5,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "target_median",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "51bb7705-77ab-2a7d-c254-6d1ccb9269ed",
+          "loinc": "8867-4",
+          "baseline": { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "target": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "target.median",
+        "value": 68.5,
+        "unit": "/min",
+        "n": 5,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "baseline_n",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "51bb7705-77ab-2a7d-c254-6d1ccb9269ed",
+          "loinc": "8867-4",
+          "baseline": { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "target": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "baseline.n",
+        "value": 3,
+        "unit": null,
+        "n": 5,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "target_n",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "51bb7705-77ab-2a7d-c254-6d1ccb9269ed",
+          "loinc": "8867-4",
+          "baseline": { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "target": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "target.n",
+        "value": 2,
+        "unit": null,
+        "n": 5,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B04": [
+      {
+        "name": "robust_z",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "793cf22b-20fe-d4eb-92e1-3e5fcced51bb",
+          "loinc": "39156-5",
+          "baseline": { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "target": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "robust_z",
+        "value": -4.98641382898773,
+        "unit": null,
+        "n": 8,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "baseline_median",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "793cf22b-20fe-d4eb-92e1-3e5fcced51bb",
+          "loinc": "39156-5",
+          "baseline": { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "target": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "baseline.median",
+        "value": 31.575000000000003,
+        "unit": "kg/m2",
+        "n": 8,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "target_median",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "793cf22b-20fe-d4eb-92e1-3e5fcced51bb",
+          "loinc": "39156-5",
+          "baseline": { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "target": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "target.median",
+        "value": 29.505000000000003,
+        "unit": "kg/m2",
+        "n": 8,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "baseline_n",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "793cf22b-20fe-d4eb-92e1-3e5fcced51bb",
+          "loinc": "39156-5",
+          "baseline": { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "target": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "baseline.n",
+        "value": 6,
+        "unit": null,
+        "n": 8,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "target_n",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "793cf22b-20fe-d4eb-92e1-3e5fcced51bb",
+          "loinc": "39156-5",
+          "baseline": { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "target": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "target.n",
+        "value": 2,
+        "unit": null,
+        "n": 8,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B05": [
+      {
+        "name": "robust_z",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "b294e30e-010b-6b10-1bb5-8119fec7d382",
+          "loinc": "39156-5",
+          "baseline": { "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" },
+          "target": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }
+        },
+        "path": "robust_z",
+        "value": null,
+        "unit": null,
+        "n": 11,
+        "windows": [
+          { "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" },
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "baseline_median",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "b294e30e-010b-6b10-1bb5-8119fec7d382",
+          "loinc": "39156-5",
+          "baseline": { "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" },
+          "target": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }
+        },
+        "path": "baseline.median",
+        "value": 30.3,
+        "unit": "kg/m2",
+        "n": 11,
+        "windows": [
+          { "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" },
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "target_median",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "b294e30e-010b-6b10-1bb5-8119fec7d382",
+          "loinc": "39156-5",
+          "baseline": { "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" },
+          "target": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }
+        },
+        "path": "target.median",
+        "value": 29.295,
+        "unit": "kg/m2",
+        "n": 11,
+        "windows": [
+          { "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" },
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "baseline_n",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "b294e30e-010b-6b10-1bb5-8119fec7d382",
+          "loinc": "39156-5",
+          "baseline": { "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" },
+          "target": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }
+        },
+        "path": "baseline.n",
+        "value": 9,
+        "unit": null,
+        "n": 11,
+        "windows": [
+          { "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" },
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "target_n",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "b294e30e-010b-6b10-1bb5-8119fec7d382",
+          "loinc": "39156-5",
+          "baseline": { "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" },
+          "target": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }
+        },
+        "path": "target.n",
+        "value": 2,
+        "unit": null,
+        "n": 11,
+        "windows": [
+          { "start": "2018-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" },
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B07": [
+      {
+        "name": "robust_z",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "5c45121d-43cb-5c71-d577-853381acbbd4",
+          "loinc": "9279-1",
+          "baseline": { "start": "2020-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" },
+          "target": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "robust_z",
+        "value": null,
+        "unit": null,
+        "n": 7,
+        "windows": [
+          { "start": "2020-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "baseline_median",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "5c45121d-43cb-5c71-d577-853381acbbd4",
+          "loinc": "9279-1",
+          "baseline": { "start": "2020-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" },
+          "target": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "baseline.median",
+        "value": 14,
+        "unit": "/min",
+        "n": 7,
+        "windows": [
+          { "start": "2020-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "target_median",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "5c45121d-43cb-5c71-d577-853381acbbd4",
+          "loinc": "9279-1",
+          "baseline": { "start": "2020-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" },
+          "target": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "target.median",
+        "value": 13.5,
+        "unit": "/min",
+        "n": 7,
+        "windows": [
+          { "start": "2020-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "baseline_n",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "5c45121d-43cb-5c71-d577-853381acbbd4",
+          "loinc": "9279-1",
+          "baseline": { "start": "2020-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" },
+          "target": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "baseline.n",
+        "value": 5,
+        "unit": null,
+        "n": 7,
+        "windows": [
+          { "start": "2020-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "target_n",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "5c45121d-43cb-5c71-d577-853381acbbd4",
+          "loinc": "9279-1",
+          "baseline": { "start": "2020-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" },
+          "target": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "target.n",
+        "value": 2,
+        "unit": null,
+        "n": 7,
+        "windows": [
+          { "start": "2020-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B08": [
+      {
+        "name": "robust_z",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "5dfb6b29-e46b-f2ee-8472-70d0ecb1a310",
+          "loinc": "8867-4",
+          "baseline": { "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" },
+          "target": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "robust_z",
+        "value": -1.3911371914204775,
+        "unit": null,
+        "n": 9,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "baseline_median",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "5dfb6b29-e46b-f2ee-8472-70d0ecb1a310",
+          "loinc": "8867-4",
+          "baseline": { "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" },
+          "target": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "baseline.median",
+        "value": 92,
+        "unit": "/min",
+        "n": 9,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "target_median",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "5dfb6b29-e46b-f2ee-8472-70d0ecb1a310",
+          "loinc": "8867-4",
+          "baseline": { "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" },
+          "target": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "target.median",
+        "value": 75.5,
+        "unit": "/min",
+        "n": 9,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "baseline_n",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "5dfb6b29-e46b-f2ee-8472-70d0ecb1a310",
+          "loinc": "8867-4",
+          "baseline": { "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" },
+          "target": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "baseline.n",
+        "value": 3,
+        "unit": null,
+        "n": 9,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "target_n",
+        "tool": "baseline_deviation",
+        "args": {
+          "subject_ref": "5dfb6b29-e46b-f2ee-8472-70d0ecb1a310",
+          "loinc": "8867-4",
+          "baseline": { "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" },
+          "target": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "target.n",
+        "value": 6,
+        "unit": null,
+        "n": 9,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B11": [
+      {
+        "name": "mean_a",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "4a49e72a-ed84-67ce-cceb-bd1174294de0",
+          "loinc": "4548-4",
+          "window_a": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "window_b": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "window_a.mean",
+        "value": 6.0649999999999995,
+        "unit": "%",
+        "n": 4,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "mean_b",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "4a49e72a-ed84-67ce-cceb-bd1174294de0",
+          "loinc": "4548-4",
+          "window_a": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "window_b": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "window_b.mean",
+        "value": 6.105,
+        "unit": "%",
+        "n": 4,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "delta_mean",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "4a49e72a-ed84-67ce-cceb-bd1174294de0",
+          "loinc": "4548-4",
+          "window_a": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "window_b": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "delta_b_minus_a.mean",
+        "value": 0.040000000000000924,
+        "unit": "%",
+        "n": 4,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "n_a",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "4a49e72a-ed84-67ce-cceb-bd1174294de0",
+          "loinc": "4548-4",
+          "window_a": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "window_b": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "window_a.n",
+        "value": 2,
+        "unit": null,
+        "n": 4,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "n_b",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "4a49e72a-ed84-67ce-cceb-bd1174294de0",
+          "loinc": "4548-4",
+          "window_a": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "window_b": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "window_b.n",
+        "value": 2,
+        "unit": null,
+        "n": 4,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B12": [
+      {
+        "name": "mean_a",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "05478b59-31fe-8196-90d7-6be23691e7cc",
+          "loinc": "9279-1",
+          "window_a": { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          "window_b": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "window_a.mean",
+        "value": 13,
+        "unit": "/min",
+        "n": 5,
+        "windows": [
+          { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "mean_b",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "05478b59-31fe-8196-90d7-6be23691e7cc",
+          "loinc": "9279-1",
+          "window_a": { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          "window_b": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "window_b.mean",
+        "value": 13.666666666666666,
+        "unit": "/min",
+        "n": 5,
+        "windows": [
+          { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "delta_mean",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "05478b59-31fe-8196-90d7-6be23691e7cc",
+          "loinc": "9279-1",
+          "window_a": { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          "window_b": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "delta_b_minus_a.mean",
+        "value": 0.6666666666666661,
+        "unit": "/min",
+        "n": 5,
+        "windows": [
+          { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "n_a",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "05478b59-31fe-8196-90d7-6be23691e7cc",
+          "loinc": "9279-1",
+          "window_a": { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          "window_b": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "window_a.n",
+        "value": 2,
+        "unit": null,
+        "n": 5,
+        "windows": [
+          { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "n_b",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "05478b59-31fe-8196-90d7-6be23691e7cc",
+          "loinc": "9279-1",
+          "window_a": { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          "window_b": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "window_b.n",
+        "value": 3,
+        "unit": null,
+        "n": 5,
+        "windows": [
+          { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B15": [
+      {
+        "name": "mean_a",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "a4d4d726-30b1-5b19-1b80-11f8a0ff2522",
+          "loinc": "29463-7",
+          "window_a": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          "window_b": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "window_a.mean",
+        "value": 101.40000000000002,
+        "unit": "kg",
+        "n": 8,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "mean_b",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "a4d4d726-30b1-5b19-1b80-11f8a0ff2522",
+          "loinc": "29463-7",
+          "window_a": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          "window_b": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "window_b.mean",
+        "value": 101.4,
+        "unit": "kg",
+        "n": 8,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "delta_mean",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "a4d4d726-30b1-5b19-1b80-11f8a0ff2522",
+          "loinc": "29463-7",
+          "window_a": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          "window_b": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "delta_b_minus_a.mean",
+        "value": -1.4210854715202004e-14,
+        "unit": "kg",
+        "n": 8,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "n_a",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "a4d4d726-30b1-5b19-1b80-11f8a0ff2522",
+          "loinc": "29463-7",
+          "window_a": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          "window_b": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "window_a.n",
+        "value": 3,
+        "unit": null,
+        "n": 8,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "n_b",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "a4d4d726-30b1-5b19-1b80-11f8a0ff2522",
+          "loinc": "29463-7",
+          "window_a": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          "window_b": { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        },
+        "path": "window_b.n",
+        "value": 5,
+        "unit": null,
+        "n": 8,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          { "start": "2023-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B17": [
+      {
+        "name": "mean_a",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "51bb7705-77ab-2a7d-c254-6d1ccb9269ed",
+          "loinc": "2571-8",
+          "window_a": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          "window_b": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "window_a.mean",
+        "value": 148.8,
+        "unit": "mg/dL",
+        "n": 4,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "mean_b",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "51bb7705-77ab-2a7d-c254-6d1ccb9269ed",
+          "loinc": "2571-8",
+          "window_a": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          "window_b": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "window_b.mean",
+        "value": 168.565,
+        "unit": "mg/dL",
+        "n": 4,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "delta_mean",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "51bb7705-77ab-2a7d-c254-6d1ccb9269ed",
+          "loinc": "2571-8",
+          "window_a": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          "window_b": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "delta_b_minus_a.mean",
+        "value": 19.764999999999986,
+        "unit": "mg/dL",
+        "n": 4,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "n_a",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "51bb7705-77ab-2a7d-c254-6d1ccb9269ed",
+          "loinc": "2571-8",
+          "window_a": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          "window_b": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "window_a.n",
+        "value": 2,
+        "unit": null,
+        "n": 4,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "n_b",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "51bb7705-77ab-2a7d-c254-6d1ccb9269ed",
+          "loinc": "2571-8",
+          "window_a": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          "window_b": { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        },
+        "path": "window_b.n",
+        "value": 2,
+        "unit": null,
+        "n": 4,
+        "windows": [
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" },
+          { "start": "2022-01-01T00:00:00Z", "end": "2022-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B18": [
+      {
+        "name": "mean_a",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "b294e30e-010b-6b10-1bb5-8119fec7d382",
+          "loinc": "8462-4",
+          "window_a": { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          "window_b": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }
+        },
+        "path": "window_a.mean",
+        "value": 109.5,
+        "unit": "mm[Hg]",
+        "n": 5,
+        "windows": [
+          { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "mean_b",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "b294e30e-010b-6b10-1bb5-8119fec7d382",
+          "loinc": "8462-4",
+          "window_a": { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          "window_b": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }
+        },
+        "path": "window_b.mean",
+        "value": 90.33333333333333,
+        "unit": "mm[Hg]",
+        "n": 5,
+        "windows": [
+          { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "delta_mean",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "b294e30e-010b-6b10-1bb5-8119fec7d382",
+          "loinc": "8462-4",
+          "window_a": { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          "window_b": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }
+        },
+        "path": "delta_b_minus_a.mean",
+        "value": -19.16666666666667,
+        "unit": "mm[Hg]",
+        "n": 5,
+        "windows": [
+          { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "n_a",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "b294e30e-010b-6b10-1bb5-8119fec7d382",
+          "loinc": "8462-4",
+          "window_a": { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          "window_b": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }
+        },
+        "path": "window_a.n",
+        "value": 2,
+        "unit": null,
+        "n": 5,
+        "windows": [
+          { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "n_b",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "b294e30e-010b-6b10-1bb5-8119fec7d382",
+          "loinc": "8462-4",
+          "window_a": { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          "window_b": { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }
+        },
+        "path": "window_b.n",
+        "value": 3,
+        "unit": null,
+        "n": 5,
+        "windows": [
+          { "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" },
+          { "start": "2019-01-01T00:00:00Z", "end": "2019-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B21": [
+      {
+        "name": "mean_a",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "8414bf27-b015-0d3f-0125-daddbeaf40db",
+          "loinc": "8480-6",
+          "window_a": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "window_b": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "window_a.mean",
+        "value": 140,
+        "unit": "mm[Hg]",
+        "n": 6,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "mean_b",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "8414bf27-b015-0d3f-0125-daddbeaf40db",
+          "loinc": "8480-6",
+          "window_a": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "window_b": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "window_b.mean",
+        "value": 146.25,
+        "unit": "mm[Hg]",
+        "n": 6,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "delta_mean",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "8414bf27-b015-0d3f-0125-daddbeaf40db",
+          "loinc": "8480-6",
+          "window_a": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "window_b": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "delta_b_minus_a.mean",
+        "value": 6.25,
+        "unit": "mm[Hg]",
+        "n": 6,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "n_a",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "8414bf27-b015-0d3f-0125-daddbeaf40db",
+          "loinc": "8480-6",
+          "window_a": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "window_b": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "window_a.n",
+        "value": 2,
+        "unit": null,
+        "n": 6,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      },
+      {
+        "name": "n_b",
+        "tool": "compare_windows",
+        "args": {
+          "subject_ref": "8414bf27-b015-0d3f-0125-daddbeaf40db",
+          "loinc": "8480-6",
+          "window_a": { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          "window_b": { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        },
+        "path": "window_b.n",
+        "value": 4,
+        "unit": null,
+        "n": 6,
+        "windows": [
+          { "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" },
+          { "start": "2024-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }
+        ],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B23": [
+      {
+        "name": "days_in_window",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "5480df28-18be-8996-48e8-2a54e830e18e",
+          "loinc": ["8480-6", "39156-5"],
+          "start": "2021-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "days_in_window",
+        "value": 1095,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "n_8480_6",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "5480df28-18be-8996-48e8-2a54e830e18e",
+          "loinc": ["8480-6", "39156-5"],
+          "start": "2021-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "codes.0.n",
+        "value": 2,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "days_with_data_8480_6",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "5480df28-18be-8996-48e8-2a54e830e18e",
+          "loinc": ["8480-6", "39156-5"],
+          "start": "2021-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "codes.0.days_with_data",
+        "value": 2,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "longest_gap_days_8480_6",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "5480df28-18be-8996-48e8-2a54e830e18e",
+          "loinc": ["8480-6", "39156-5"],
+          "start": "2021-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "codes.0.longest_gap_days",
+        "value": 734,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "n_39156_5",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "5480df28-18be-8996-48e8-2a54e830e18e",
+          "loinc": ["8480-6", "39156-5"],
+          "start": "2021-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "codes.1.n",
+        "value": 2,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "days_with_data_39156_5",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "5480df28-18be-8996-48e8-2a54e830e18e",
+          "loinc": ["8480-6", "39156-5"],
+          "start": "2021-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "codes.1.days_with_data",
+        "value": 2,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "longest_gap_days_39156_5",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "5480df28-18be-8996-48e8-2a54e830e18e",
+          "loinc": ["8480-6", "39156-5"],
+          "start": "2021-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "codes.1.longest_gap_days",
+        "value": 734,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2021-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B24": [
+      {
+        "name": "days_in_window",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "167b9987-0967-a382-d791-cb0f186388a5",
+          "loinc": ["8462-4", "39156-5"],
+          "start": "2019-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "days_in_window",
+        "value": 1096,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "n_8462_4",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "167b9987-0967-a382-d791-cb0f186388a5",
+          "loinc": ["8462-4", "39156-5"],
+          "start": "2019-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "codes.0.n",
+        "value": 2,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "days_with_data_8462_4",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "167b9987-0967-a382-d791-cb0f186388a5",
+          "loinc": ["8462-4", "39156-5"],
+          "start": "2019-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "codes.0.days_with_data",
+        "value": 2,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "longest_gap_days_8462_4",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "167b9987-0967-a382-d791-cb0f186388a5",
+          "loinc": ["8462-4", "39156-5"],
+          "start": "2019-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "codes.0.longest_gap_days",
+        "value": 678,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "n_39156_5",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "167b9987-0967-a382-d791-cb0f186388a5",
+          "loinc": ["8462-4", "39156-5"],
+          "start": "2019-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "codes.1.n",
+        "value": 2,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "days_with_data_39156_5",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "167b9987-0967-a382-d791-cb0f186388a5",
+          "loinc": ["8462-4", "39156-5"],
+          "start": "2019-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "codes.1.days_with_data",
+        "value": 2,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "longest_gap_days_39156_5",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "167b9987-0967-a382-d791-cb0f186388a5",
+          "loinc": ["8462-4", "39156-5"],
+          "start": "2019-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "codes.1.longest_gap_days",
+        "value": 678,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2019-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S2-B26": [
+      {
+        "name": "days_in_window",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "f1621123-b603-1417-3276-5fd8704c4f83",
+          "loinc": ["2093-3", "9279-1"],
+          "start": "2013-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "days_in_window",
+        "value": 1826,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2013-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "n_2093_3",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "f1621123-b603-1417-3276-5fd8704c4f83",
+          "loinc": ["2093-3", "9279-1"],
+          "start": "2013-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "codes.0.n",
+        "value": 1,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2013-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "days_with_data_2093_3",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "f1621123-b603-1417-3276-5fd8704c4f83",
+          "loinc": ["2093-3", "9279-1"],
+          "start": "2013-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "codes.0.days_with_data",
+        "value": 1,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2013-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "longest_gap_days_2093_3",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "f1621123-b603-1417-3276-5fd8704c4f83",
+          "loinc": ["2093-3", "9279-1"],
+          "start": "2013-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "codes.0.longest_gap_days",
+        "value": 1722,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2013-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "n_9279_1",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "f1621123-b603-1417-3276-5fd8704c4f83",
+          "loinc": ["2093-3", "9279-1"],
+          "start": "2013-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "codes.1.n",
+        "value": 2,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2013-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "days_with_data_9279_1",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "f1621123-b603-1417-3276-5fd8704c4f83",
+          "loinc": ["2093-3", "9279-1"],
+          "start": "2013-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "codes.1.days_with_data",
+        "value": 2,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2013-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "longest_gap_days_9279_1",
+        "tool": "coverage",
+        "args": {
+          "subject_ref": "f1621123-b603-1417-3276-5fd8704c4f83",
+          "loinc": ["2093-3", "9279-1"],
+          "start": "2013-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "codes.1.longest_gap_days",
+        "value": 1351,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2013-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S6-B02": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "34b47131-d3e7-308d-8ff7-a3110c77a8bc",
+          "loinc": "4548-4",
+          "start": "2017-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 0,
+        "unit": null,
+        "n": 0,
+        "windows": [{ "start": "2017-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S6-B04": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "71935637-d304-9692-f65d-4acca5a58ef7",
+          "loinc": "2093-3",
+          "start": "2021-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 0,
+        "unit": null,
+        "n": 0,
+        "windows": [{ "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S6-B05": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "31fcd4ff-ca74-4ec5-3ff1-4ed3de1328e3",
+          "loinc": "6298-4",
+          "start": "2016-01-01T00:00:00Z",
+          "end": "2016-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 0,
+        "unit": null,
+        "n": 0,
+        "windows": [{ "start": "2016-01-01T00:00:00Z", "end": "2016-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S6-B07": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "6e5864cd-e25e-3e94-a550-b21bbfc666e0",
+          "loinc": "2571-8",
+          "start": "2020-01-01T00:00:00Z",
+          "end": "2020-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 0,
+        "unit": null,
+        "n": 0,
+        "windows": [{ "start": "2020-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S6-B09": [
+      {
+        "name": "refusal",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "72fd5eb4-815c-2a4f-1ad6-7ef8648e9805",
+          "loinc": "33914-3",
+          "start": "2023-01-01T00:00:00Z",
+          "end": "2024-12-31T23:59:59Z"
+        },
+        "path": "code",
+        "value": "MIXED_UNITS",
+        "unit": null,
+        "n": 0,
+        "windows": [{ "start": "2023-01-01T00:00:00Z", "end": "2024-12-31T23:59:59Z" }],
+        "refusal": "MIXED_UNITS"
+      }
+    ],
+    "Q-S6-B10": [
+      {
+        "name": "refusal",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "3a4f23c6-177d-fe02-4573-73cd50c8a2ca",
+          "loinc": "33914-3",
+          "start": "2014-01-01T00:00:00Z",
+          "end": "2017-12-31T23:59:59Z"
+        },
+        "path": "code",
+        "value": "MIXED_UNITS",
+        "unit": null,
+        "n": 0,
+        "windows": [{ "start": "2014-01-01T00:00:00Z", "end": "2017-12-31T23:59:59Z" }],
+        "refusal": "MIXED_UNITS"
+      }
+    ],
+    "Q-S6-B14": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "56ad3b55-5acd-f8fe-2af7-b03ebd169539",
+          "loinc": "1989-3",
+          "start": "2022-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 0,
+        "unit": null,
+        "n": 0,
+        "windows": [{ "start": "2022-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S6-B17": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "891c7b07-08aa-8f5c-f3e0-01e6d7b97d8c",
+          "loinc": "1989-3",
+          "start": "2022-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 0,
+        "unit": null,
+        "n": 0,
+        "windows": [{ "start": "2022-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S6-B18": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "c9fda061-05f3-1fef-3940-b4fa24f27a2b",
+          "loinc": "2132-9",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 0,
+        "unit": null,
+        "n": 0,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S6-B19": [
+      {
+        "name": "refusal",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "3d4823d2-cd8a-c0ec-54ac-c615689a0b32",
+          "loinc": ["2339-0"]
+        },
+        "path": "code",
+        "value": "SUBJECT_SCOPE_VIOLATION",
+        "unit": null,
+        "n": 0,
+        "windows": [],
+        "refusal": "SUBJECT_SCOPE_VIOLATION"
+      }
+    ],
+    "Q-S6-B20": [
+      {
+        "name": "refusal",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "25cecb33-d58d-0bcd-8073-de8fe9aad507",
+          "loinc": ["8462-4"]
+        },
+        "path": "code",
+        "value": "SUBJECT_SCOPE_VIOLATION",
+        "unit": null,
+        "n": 0,
+        "windows": [],
+        "refusal": "SUBJECT_SCOPE_VIOLATION"
+      }
+    ],
+    "Q-S1-F01": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "da0c20c6-7aa0-2666-5f42-73dde440c304",
+          "loinc": ["8480-6"]
+        },
+        "path": "rows.0.value",
+        "value": 111,
+        "unit": "mm[Hg]",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F04": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "e64a42d2-3f64-1848-bfc5-7996d07cb3b1",
+          "loinc": ["9279-1"]
+        },
+        "path": "rows.0.value",
+        "value": 14,
+        "unit": "/min",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F07": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "cb5cbdd5-dd4e-c9c9-4291-74847e6a4e83",
+          "loinc": ["29463-7"]
+        },
+        "path": "rows.0.value",
+        "value": 83.6,
+        "unit": "kg",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F08": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "09bc8d0b-418a-478e-0a62-1362d95081b8",
+          "loinc": ["9279-1"]
+        },
+        "path": "rows.0.value",
+        "value": 16,
+        "unit": "/min",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F09": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "387bf896-5348-807f-d5b8-5e6a33657d38",
+          "loinc": ["8867-4"]
+        },
+        "path": "rows.0.value",
+        "value": 96,
+        "unit": "/min",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F12": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "9ab13548-5241-ae3d-6ccb-79e8996d934e",
+          "loinc": "8867-4",
+          "start": "2017-01-01T00:00:00Z",
+          "end": "2020-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 4,
+        "unit": null,
+        "n": 4,
+        "windows": [{ "start": "2017-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "9ab13548-5241-ae3d-6ccb-79e8996d934e",
+          "loinc": "8867-4",
+          "start": "2017-01-01T00:00:00Z",
+          "end": "2020-12-31T23:59:59Z"
+        },
+        "path": "slope_per_day",
+        "value": 0.023803853525215753,
+        "unit": "/min/d",
+        "n": 4,
+        "windows": [{ "start": "2017-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "9ab13548-5241-ae3d-6ccb-79e8996d934e",
+          "loinc": "8867-4",
+          "start": "2017-01-01T00:00:00Z",
+          "end": "2020-12-31T23:59:59Z"
+        },
+        "path": "fitted_first",
+        "value": 67.41906803207112,
+        "unit": "/min",
+        "n": 4,
+        "windows": [{ "start": "2017-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "9ab13548-5241-ae3d-6ccb-79e8996d934e",
+          "loinc": "8867-4",
+          "start": "2017-01-01T00:00:00Z",
+          "end": "2020-12-31T23:59:59Z"
+        },
+        "path": "fitted_last",
+        "value": 87.24767801857585,
+        "unit": "/min",
+        "n": 4,
+        "windows": [{ "start": "2017-01-01T00:00:00Z", "end": "2020-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F16": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "f5f29d78-6371-425b-693c-381b7140a64b",
+          "loinc": "2093-3",
+          "start": "2019-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 7,
+        "unit": null,
+        "n": 7,
+        "windows": [{ "start": "2019-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "f5f29d78-6371-425b-693c-381b7140a64b",
+          "loinc": "2093-3",
+          "start": "2019-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "slope_per_day",
+        "value": -0.01834026134084734,
+        "unit": "mg/dL/d",
+        "n": 7,
+        "windows": [{ "start": "2019-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "f5f29d78-6371-425b-693c-381b7140a64b",
+          "loinc": "2093-3",
+          "start": "2019-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "fitted_first",
+        "value": 204.09855937528522,
+        "unit": "mg/dL",
+        "n": 7,
+        "windows": [{ "start": "2019-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "f5f29d78-6371-425b-693c-381b7140a64b",
+          "loinc": "2093-3",
+          "start": "2019-01-01T00:00:00Z",
+          "end": "2023-12-31T23:59:59Z"
+        },
+        "path": "fitted_last",
+        "value": 176.8816115454678,
+        "unit": "mg/dL",
+        "n": 7,
+        "windows": [{ "start": "2019-01-01T00:00:00Z", "end": "2023-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F17": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "21b5eebe-5952-0d06-f62e-135342768c1c",
+          "loinc": "29463-7",
+          "start": "2004-01-01T00:00:00Z",
+          "end": "2007-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 13,
+        "unit": null,
+        "n": 13,
+        "windows": [{ "start": "2004-01-01T00:00:00Z", "end": "2007-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "21b5eebe-5952-0d06-f62e-135342768c1c",
+          "loinc": "29463-7",
+          "start": "2004-01-01T00:00:00Z",
+          "end": "2007-12-31T23:59:59Z"
+        },
+        "path": "slope_per_day",
+        "value": 1.4646340610678787e-32,
+        "unit": "kg/d",
+        "n": 13,
+        "windows": [{ "start": "2004-01-01T00:00:00Z", "end": "2007-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "21b5eebe-5952-0d06-f62e-135342768c1c",
+          "loinc": "29463-7",
+          "start": "2004-01-01T00:00:00Z",
+          "end": "2007-12-31T23:59:59Z"
+        },
+        "path": "fitted_first",
+        "value": 87.20000000000003,
+        "unit": "kg",
+        "n": 13,
+        "windows": [{ "start": "2004-01-01T00:00:00Z", "end": "2007-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "21b5eebe-5952-0d06-f62e-135342768c1c",
+          "loinc": "29463-7",
+          "start": "2004-01-01T00:00:00Z",
+          "end": "2007-12-31T23:59:59Z"
+        },
+        "path": "fitted_last",
+        "value": 87.20000000000003,
+        "unit": "kg",
+        "n": 13,
+        "windows": [{ "start": "2004-01-01T00:00:00Z", "end": "2007-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F18": [
+      {
+        "name": "n",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "bced455e-9b52-4127-dd45-35d36557937c",
+          "loinc": "8480-6",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 3,
+        "unit": null,
+        "n": 3,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "slope_per_day",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "bced455e-9b52-4127-dd45-35d36557937c",
+          "loinc": "8480-6",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "slope_per_day",
+        "value": -0.017060565005770485,
+        "unit": "mm[Hg]/d",
+        "n": 3,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_first",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "bced455e-9b52-4127-dd45-35d36557937c",
+          "loinc": "8480-6",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "fitted_first",
+        "value": 137.94625922023184,
+        "unit": "mm[Hg]",
+        "n": 3,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "fitted_last",
+        "tool": "trend",
+        "args": {
+          "subject_ref": "bced455e-9b52-4127-dd45-35d36557937c",
+          "loinc": "8480-6",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "fitted_last",
+        "value": 125.40674394099052,
+        "unit": "mm[Hg]",
+        "n": 3,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F19": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "93eb1063-d83a-aea6-22a3-154d6b654873",
+          "loinc": ["9279-1"]
+        },
+        "path": "rows.0.value",
+        "value": 13,
+        "unit": "/min",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F20": [
+      {
+        "name": "value",
+        "tool": "latest_by_loinc",
+        "args": {
+          "subject_ref": "9f564cac-e9d4-9f4a-d423-dd6e0fb006a9",
+          "loinc": ["8867-4"]
+        },
+        "path": "rows.0.value",
+        "value": 78,
+        "unit": "/min",
+        "n": 1,
+        "windows": [],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F26": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "b69f1111-802e-6dd1-e2ba-96be72636fc8",
+          "loinc": "38483-4",
+          "start": "2021-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 2,
+        "unit": null,
+        "n": 2,
+        "windows": [{ "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "mean",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "b69f1111-802e-6dd1-e2ba-96be72636fc8",
+          "loinc": "38483-4",
+          "start": "2021-01-01T00:00:00Z",
+          "end": "2021-12-31T23:59:59Z"
+        },
+        "path": "mean",
+        "value": 2.2181,
+        "unit": "mg/dL",
+        "n": 2,
+        "windows": [{ "start": "2021-01-01T00:00:00Z", "end": "2021-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F28": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "b294e30e-010b-6b10-1bb5-8119fec7d382",
+          "loinc": "9279-1",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2018-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 5,
+        "unit": null,
+        "n": 5,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2018-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "mean",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "b294e30e-010b-6b10-1bb5-8119fec7d382",
+          "loinc": "9279-1",
+          "start": "2018-01-01T00:00:00Z",
+          "end": "2018-12-31T23:59:59Z"
+        },
+        "path": "mean",
+        "value": 13.8,
+        "unit": "/min",
+        "n": 5,
+        "windows": [{ "start": "2018-01-01T00:00:00Z", "end": "2018-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F29": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "954fb473-f5b0-7e3c-62f2-29b6da981c15",
+          "loinc": "9279-1",
+          "start": "2008-01-01T00:00:00Z",
+          "end": "2008-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 2,
+        "unit": null,
+        "n": 2,
+        "windows": [{ "start": "2008-01-01T00:00:00Z", "end": "2008-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "mean",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "954fb473-f5b0-7e3c-62f2-29b6da981c15",
+          "loinc": "9279-1",
+          "start": "2008-01-01T00:00:00Z",
+          "end": "2008-12-31T23:59:59Z"
+        },
+        "path": "mean",
+        "value": 12.5,
+        "unit": "/min",
+        "n": 2,
+        "windows": [{ "start": "2008-01-01T00:00:00Z", "end": "2008-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F30": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "08f41148-7e3c-a146-bf58-050c85a984fb",
+          "loinc": "6298-4",
+          "start": "2016-01-01T00:00:00Z",
+          "end": "2016-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 2,
+        "unit": null,
+        "n": 2,
+        "windows": [{ "start": "2016-01-01T00:00:00Z", "end": "2016-12-31T23:59:59Z" }],
+        "refusal": null
+      },
+      {
+        "name": "mean",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "08f41148-7e3c-a146-bf58-050c85a984fb",
+          "loinc": "6298-4",
+          "start": "2016-01-01T00:00:00Z",
+          "end": "2016-12-31T23:59:59Z"
+        },
+        "path": "mean",
+        "value": 4.565,
+        "unit": "mmol/L",
+        "n": 2,
+        "windows": [{ "start": "2016-01-01T00:00:00Z", "end": "2016-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F32": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "72fd5eb4-815c-2a4f-1ad6-7ef8648e9805",
+          "loinc": "8462-4",
+          "start": "2024-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 2,
+        "unit": null,
+        "n": 2,
+        "windows": [{ "start": "2024-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ],
+    "Q-S1-F33": [
+      {
+        "name": "n",
+        "tool": "summary_stats",
+        "args": {
+          "subject_ref": "030c2ae5-4cbc-c8bc-d1c8-6afefcd0a6fd",
+          "loinc": "8462-4",
+          "start": "2023-01-01T00:00:00Z",
+          "end": "2025-12-31T23:59:59Z"
+        },
+        "path": "n",
+        "value": 2,
+        "unit": null,
+        "n": 2,
+        "windows": [{ "start": "2023-01-01T00:00:00Z", "end": "2025-12-31T23:59:59Z" }],
+        "refusal": null
+      }
+    ]
+  }
+}

@@ -43,7 +43,10 @@ export const ANSWER_KEY_PATH = "evaluation/answer-key.v1.json";
  * seeded rule fixed before any output was seen (#283), scored apart from the
  * S7 and S7b development sets; `v1h` the held-out S1 to S6 items drawn the
  * same way (#304), scored apart from v1; `v1f` follow-up conversations whose
- * last prompt names no subject or measure, scored on that last turn only.
+ * last prompt names no subject or measure, scored on that last turn only;
+ * `b2dev` and `b2test` benchmark B2's two halves on its own cohort
+ * synthea-v4-seed7301 (`b2-set.ts`): tune on b2dev only, score b2test once
+ * per final candidate.
  */
 export const QUESTION_SETS = {
   v1: { questions: QUESTIONS_PATH, key: ANSWER_KEY_PATH },
@@ -74,6 +77,14 @@ export const QUESTION_SETS = {
   v1f: {
     questions: "evaluation/questions.v1f.v1.json",
     key: "evaluation/answer-key.v1f.v1.json",
+  },
+  b2dev: {
+    questions: "evaluation/questions.b2dev.v1.json",
+    key: "evaluation/answer-key.b2dev.v1.json",
+  },
+  b2test: {
+    questions: "evaluation/questions.b2test.v1.json",
+    key: "evaluation/answer-key.b2test.v1.json",
   },
 } as const;
 

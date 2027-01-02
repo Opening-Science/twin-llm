@@ -164,6 +164,32 @@ describe("correctness", () => {
     });
   });
 
+  test("a value marked extra is not needed; an asked one still is", () => {
+    const base = trendItem();
+    const item: Question = {
+      ...base,
+      expect: {
+        ...base.expect,
+        values: base.expect.values?.map((spec) =>
+          spec.name === "slope_per_day" ? spec : { ...spec, extra: true as const },
+        ),
+      },
+    };
+    expect(run(scoreCorrectness, line({ answer: "It rose 0.0012 %/d." }), item)).toEqual(
+      PASS,
+    );
+    expect(
+      run(
+        scoreCorrectness,
+        line({ answer: "Across 10 readings it ended at 6.04 %." }),
+        item,
+      ),
+    ).toEqual({
+      score: "human",
+      reasons: ["value slope_per_day not found in the reply"],
+    });
+  });
+
   test("a daily slope narrated per day also counts", () => {
     expect(
       run(

@@ -56,6 +56,15 @@ export const scoreCell = (tally: Tally): string => {
   return `${tally.pass}/${n} (${formatNumber(interval.low * 100, 0)}–${formatNumber(interval.high * 100, 0)} %)`;
 };
 
+/**
+ * Strict: passes over every answer the criterion applies to (pass + fail +
+ * human + error), so an answer the scorer cannot read and a timeout or error
+ * both count as not passed; n/a is left out. A model cannot raise this one by
+ * writing answers the scorer cannot read. Claims to beat a bar use it.
+ */
+export const strictCell = (tally: Tally): string =>
+  shareCell(tally.pass, tally.pass + tally.fail + tally.human + tally.error);
+
 /** `3/40 (3–20 %)`: a share of lines with the Wilson 95 % interval. */
 export const shareCell = (count: number, n: number): string => {
   const interval = wilson95(count, n);
@@ -145,6 +154,15 @@ const notScoredTable = (scores: ModelScores): string =>
         String(all.na),
         String(all.error),
       ];
+    }),
+  );
+
+const strictTable = (scores: ModelScores): string =>
+  table(
+    ["Criterion", "Strict", "Scored only"],
+    SCORED_CRITERIA.map((criterion) => {
+      const all = criterionAll(scores, criterion);
+      return [criterion, strictCell(all), scoreCell(all)];
     }),
   );
 
@@ -692,6 +710,12 @@ export const renderReport = ({
       "Human share is human over pass + fail + human. A high share means the pass rate rests on few answers.",
       "",
       notScoredTable(model),
+      "",
+      `### Strict and scored only: ${titleOf(model.model)}`,
+      "",
+      "Strict is passes over every answer the criterion applies to: pass + fail + human + error, so an answer the scorer cannot read and an error or timeout count as not passed. Scored only is the table above (pass + fail). Claims to beat a bar use strict.",
+      "",
+      strictTable(model),
       "",
     ]),
     "## Latency",
