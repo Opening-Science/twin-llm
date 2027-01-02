@@ -5,8 +5,7 @@ import { type ReactNode } from "react";
 
 import { vaultDecisionForPage } from "@/infrastructure/vault-runtime";
 
-import { isPasskeyHost } from "./unlocker-handlers";
-import { myPasskeyState } from "./vault-ports";
+import { myPasskeyState, passkeyWorksAt } from "./vault-ports";
 import { VaultScreen } from "./vault-screen";
 import { arrivedFromAnotherSite, firstStep } from "./vault-screen-model";
 
@@ -22,7 +21,7 @@ export const lockedScreen = async ({
   const decision = await vaultDecisionForPage();
   if (decision.ok || decision.status === 401) return null;
   const sent = await headers();
-  const passkeyAddress = isPasskeyHost(sent.get("host"));
+  const passkeyAddress = passkeyWorksAt(sent.get("host"));
   const step = firstStep(decision.code);
   return (
     <VaultScreen

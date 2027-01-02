@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { CHALLENGE_MS, createVaultChallenges } from "./vault-challenges";
+import {
+  ADD_CHALLENGE_MS,
+  CHALLENGE_MS,
+  createVaultChallenges,
+} from "./vault-challenges";
 
 const setup = () => {
   let at = 0;
@@ -28,6 +32,16 @@ describe("one-time challenges", () => {
     const challenge = challenges.issue("actor-a", "use-passkey");
     advance(CHALLENGE_MS);
     expect(challenges.take("actor-a", "use-passkey", challenge)).toBe(null);
+  });
+
+  test("adding has five minutes, for two touches", () => {
+    const { challenges, advance } = setup();
+    const first = challenges.issue("actor-a", "add-passkey");
+    advance(ADD_CHALLENGE_MS - 1);
+    const second = challenges.issue("actor-a", "add-passkey");
+    expect(challenges.take("actor-a", "add-passkey", first)).not.toBe(null);
+    advance(ADD_CHALLENGE_MS);
+    expect(challenges.take("actor-a", "add-passkey", second)).toBe(null);
   });
 
   test("at most eight open per use, and a flood of one use leaves the others", () => {

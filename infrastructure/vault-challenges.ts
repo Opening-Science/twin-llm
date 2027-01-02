@@ -4,12 +4,18 @@ import { processSingleton } from "./process-singleton";
 
 /**
  * One-time challenges for adding and using an extra unlocker. In this
- * process's memory only, each good for one answer within two minutes, so an
+ * process's memory only, each good for one answer within a few minutes, so an
  * answer recorded earlier or sent twice opens nothing. Adding also keeps
  * which entry the challenge was made for, so the page cannot pick its own.
  */
 
 export const CHALLENGE_MS = 2 * 60_000;
+
+/** Adding can need two touches, each with a minute of the browser's own. */
+export const ADD_CHALLENGE_MS = 5 * 60_000;
+
+const lifetime = (use: ChallengeUse): number =>
+  use.startsWith("add-") ? ADD_CHALLENGE_MS : CHALLENGE_MS;
 
 /** Open challenges per person and use; the oldest goes first. */
 const MAX_OPEN = 8;
@@ -51,7 +57,7 @@ export const createVaultChallenges = (
       open.set(actorId, [
         ...mine.filter((entry) => entry.use !== use),
         ...kept,
-        { challenge, use, note: note ?? null, expiresAt: now() + CHALLENGE_MS },
+        { challenge, use, note: note ?? null, expiresAt: now() + lifetime(use) },
       ]);
       return challenge;
     },

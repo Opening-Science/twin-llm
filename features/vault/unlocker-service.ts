@@ -7,6 +7,7 @@ import {
   type PasskeyAlgorithm,
   type PasskeyAnswer,
 } from "@/infrastructure/vault-passkey";
+import { type VaultAuditEvent } from "@/infrastructure/vault-audit";
 import { type VaultChallenges } from "@/infrastructure/vault-challenges";
 import {
   deriveUnlockerKek,
@@ -290,6 +291,31 @@ export const beginAddUnlocker = async (
     };
   });
 
+const CHANGED = {
+  passkey: { added: "passkeyAdded", removed: "passkeyRemoved" },
+  device: { added: "deviceAdded", removed: "deviceRemoved" },
+} as const;
+
+/**
+ * The row first, so nothing changes without one. When the file then cannot be
+ * written, the opposite row follows, so the list does not end on a change that
+ * never happened.
+ */
+const recordThenWrite = async (
+  deps: UnlockerDeps,
+  actorId: string,
+  rows: Readonly<{ done: VaultAuditEvent; undone: VaultAuditEvent }>,
+  record: VaultRecord,
+): Promise<void> => {
+  await deps.audit(actorId, rows.done);
+  try {
+    await deps.write(actorId, record);
+  } catch (error) {
+    await deps.audit(actorId, rows.undone).catch(() => undefined);
+    throw error;
+  }
+};
+
 /** Wraps the open session's keys for a new entry and saves it; the row comes first. */
 const addEntry = async (
   deps: UnlockerDeps,
@@ -325,13 +351,17 @@ const addEntry = async (
     );
     const at = deps.now().toISOString();
     const added = build(salt, wrapped, at);
-    await deps.audit(actorId, entry.kind === "passkey" ? "passkeyAdded" : "deviceAdded");
-    await deps.write(actorId, {
-      ...record,
-      updatedAt: at,
-      unlockers: [...unlockersOf(record), added],
-      passphraseTypedAt: new Date(typedAt).toISOString(),
-    });
+    await recordThenWrite(
+      deps,
+      actorId,
+      { done: CHANGED[entry.kind].added, undone: CHANGED[entry.kind].removed },
+      {
+        ...record,
+        updatedAt: at,
+        unlockers: [...unlockersOf(record), added],
+        passphraseTypedAt: new Date(typedAt).toISOString(),
+      },
+    );
     return viewOf(added);
   } catch {
     return refused(503, VAULT_COPY.unlockerNotSaved, "failed");
@@ -450,15 +480,17 @@ export const removeUnlocker = async (
     const { unlockers: _all, passphraseTypedAt, ...rest } = record;
     const left = unlockersOf(record).filter((found) => found.id !== id);
     try {
-      await deps.audit(
+      const { added, removed } = CHANGED[entry.kind];
+      await recordThenWrite(
+        deps,
         actorId,
-        entry.kind === "passkey" ? "passkeyRemoved" : "deviceRemoved",
+        { done: removed, undone: added },
+        {
+          ...rest,
+          updatedAt: deps.now().toISOString(),
+          ...(left.length > 0 ? { unlockers: left, passphraseTypedAt } : {}),
+        },
       );
-      await deps.write(actorId, {
-        ...rest,
-        updatedAt: deps.now().toISOString(),
-        ...(left.length > 0 ? { unlockers: left, passphraseTypedAt } : {}),
-      });
     } catch {
       return refused(503, VAULT_COPY.unlockerNotRemoved, "failed");
     }

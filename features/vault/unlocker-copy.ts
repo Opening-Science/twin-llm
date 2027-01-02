@@ -42,7 +42,8 @@ type Words = Readonly<{
   keep: string;
   wrongAddress: string;
   unsupported: string;
-  leftBehind: string;
+  /** Said after any failure that came once the browser had saved a passkey. */
+  leftover: string;
   /** On the lock page; the browser does not say what went wrong. */
   cancelled: string;
   /** The same while setting up. */
@@ -90,8 +91,8 @@ export const UNLOCKER_COPY: Translated<Words> = {
     wrongAddress:
       "Fingerprint unlock works only when you open TwinLLM at an address that starts with http://localhost.",
     unsupported: "This browser can't unlock with a fingerprint. Use your passphrase.",
-    leftBehind:
-      "This browser can't unlock with a fingerprint, so nothing was set up. You can delete the new TwinLLM passkey in your password manager.",
+    leftover:
+      "Nothing was set up. You can delete the new TwinLLM passkey in your password manager.",
     cancelled: "That wasn't confirmed. Try again, or use your passphrase.",
     notSetUp: "Fingerprint unlock isn't set up yet. Try again.",
     defaultName: (browser, mac) => `${browser} on this ${mac ? "Mac" : "computer"}`,
@@ -155,8 +156,8 @@ export const UNLOCKER_COPY: Translated<Words> = {
       "Das Entsperren mit Fingerabdruck geht nur, wenn du TwinLLM unter einer Adresse öffnest, die mit http://localhost beginnt.",
     unsupported:
       "Dieser Browser kann nicht mit dem Fingerabdruck entsperren. Nimm deine Passphrase.",
-    leftBehind:
-      "Dieser Browser kann nicht mit dem Fingerabdruck entsperren, deshalb wurde nichts eingerichtet. Den neuen TwinLLM-Passkey kannst du in deinem Passwortmanager löschen.",
+    leftover:
+      "Es wurde nichts eingerichtet. Den neuen TwinLLM-Passkey kannst du in deinem Passwortmanager löschen.",
     cancelled:
       "Das wurde nicht bestätigt. Versuch es noch einmal oder nimm deine Passphrase.",
     notSetUp:

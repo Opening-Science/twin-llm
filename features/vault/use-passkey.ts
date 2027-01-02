@@ -93,7 +93,9 @@ export const useAddPasskey = (onAdded: () => void) => {
       ...passkey,
       prf,
     });
-    if (!saved.ok) return stop(words.refusals[refusalCodeOf(saved.body)]);
+    if (!saved.ok) {
+      return stop(`${words.refusals[refusalCodeOf(saved.body)]} ${words.leftover}`);
+    }
     setHalf(null);
     setError(null);
     setPhase("idle");
@@ -110,7 +112,8 @@ export const useAddPasskey = (onAdded: () => void) => {
       credentialIds: [made.passkey.credentialId],
     });
     if (answer.kind === "answered") return save(made, answer.reply.prf);
-    if (answer.kind === "unsupported") return stop(words.leftBehind);
+    if (answer.kind === "unsupported")
+      return stop(`${words.unsupported} ${words.leftover}`);
     setHalf(made);
     setPhase("again");
   };
@@ -157,7 +160,7 @@ export const useAddPasskey = (onAdded: () => void) => {
           return made.prf === null ? use(next) : save(next, made.prf);
         }
         case "left-behind":
-          return stop(words.leftBehind);
+          return stop(`${words.unsupported} ${words.leftover}`);
         case "exists":
           return stop(words.refusals.exists);
         case "unsupported":

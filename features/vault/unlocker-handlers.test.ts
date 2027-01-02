@@ -75,20 +75,86 @@ const bodyOf = async (response: Response) =>
   (await response.json()) as Record<string, unknown>;
 
 describe("where a passkey can work", () => {
-  const at = (host: string, headers: Readonly<Record<string, string>> = {}) =>
-    passkeyOrigin(
-      new Request("http://localhost:3000/", { headers: { host, ...headers } }),
-    );
+  test("only at localhost on the port this server listens on", () => {
+    expect(passkeyOrigin("localhost:3000", 3000)).toBe("http://localhost:3000");
+    expect(passkeyOrigin("LOCALHOST:3000", 3000)).toBe("http://localhost:3000");
+    expect(passkeyOrigin("localhost", 80)).toBe("http://localhost");
+    for (const host of [
+      "localhost:4000",
+      "localhost",
+      "127.0.0.1:3000",
+      "[::1]:3000",
+      "localhost.example.test:3000",
+      "user@localhost:3000",
+      "",
+      null,
+    ]) {
+      expect(passkeyOrigin(host, 3000)).toBe(null);
+    }
+    // A server that does not know its port offers nothing.
+    expect(passkeyOrigin("localhost:3000", null)).toBe(null);
+  });
+});
 
-  test("at localhost only, on the port and scheme of this page", () => {
-    expect(at("localhost:3000")).toBe("http://localhost:3000");
-    expect(at("LOCALHOST:3000")).toBe("http://localhost:3000");
-    expect(at("localhost:3000", { "x-forwarded-proto": "https" })).toBe(
-      "https://localhost:3000",
+describe("a copy of the lock page on another port", () => {
+  const OTHER = "localhost:4000";
+  const signedThere = { origin: `http://${OTHER}` };
+  /** A program may write any header; the browser alone writes the signed origin. */
+  const HOSTS = [OTHER, "localhost:3000"];
+
+  test("the person's touch there does not unlock here, whatever Host is sent along", async () => {
+    const { vault, unlockers, sessions } = harness();
+    await vault.setup(post({ passphrase: PASSPHRASE }));
+    const passkey = syntheticPasskey();
+    const ready = await bodyOf(
+      await unlockers.beginAdd(post({ kind: "passkey" }, "token-1")),
     );
-    expect(at("127.0.0.1:3000")).toBe(null);
-    expect(at("[::1]:3000")).toBe(null);
-    expect(at("localhost.example.test")).toBe(null);
+    const created = passkey.create(String(ready.challenge), String(ready.prfInput));
+    const saved = { kind: "passkey", name: "This Mac", ...created };
+    expect((await unlockers.add(post(saved, "token-1"))).status).toBe(200);
+    await vault.lock(post({}, "token-1"));
+
+    expect((await unlockers.beginPasskey(post({}, undefined, OTHER))).status).toBe(404);
+    for (const host of HOSTS) {
+      const asked = await bodyOf(await unlockers.beginPasskey(post({})));
+      const answer = passkey.get(
+        String(asked.challenge),
+        String(asked.prfInput),
+        signedThere,
+      );
+      const forwarded = post(answer, undefined, host);
+      forwarded.headers.set("x-forwarded-proto", "http");
+      forwarded.headers.set("x-forwarded-host", OTHER);
+      const relayed = await unlockers.passkey(forwarded);
+      expect(relayed.status).toBeGreaterThanOrEqual(400);
+      expect(relayed.headers.get("set-cookie")).toBe(null);
+      expect(sessions.isOpen(ACTOR, 15 * 60_000)).toBe(false);
+    }
+    // The same passkey, touched on our own page, still opens it.
+    const asked = await bodyOf(await unlockers.beginPasskey(post({})));
+    const own = passkey.get(String(asked.challenge), String(asked.prfInput));
+    expect((await unlockers.passkey(post(own))).status).toBe(200);
+  });
+
+  test("nor can a passkey made there be added here", async () => {
+    const { vault, unlockers } = harness();
+    await vault.setup(post({ passphrase: PASSPHRASE }));
+    const begin = (host?: string) =>
+      unlockers.beginAdd(post({ kind: "passkey" }, "token-1", host));
+    expect((await begin(OTHER)).status).toBe(404);
+    for (const host of HOSTS) {
+      const ready = await bodyOf(await begin());
+      const created = syntheticPasskey().create(
+        String(ready.challenge),
+        String(ready.prfInput),
+        signedThere,
+      );
+      const body = { kind: "passkey", name: "Copy", ...created };
+      const added = await unlockers.add(post(body, "token-1", host));
+      expect(added.status).toBeGreaterThanOrEqual(400);
+    }
+    const listed = await bodyOf(await unlockers.list(post({}, "token-1")));
+    expect(listed.unlockers).toEqual([]);
   });
 });
 

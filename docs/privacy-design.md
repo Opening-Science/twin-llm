@@ -51,6 +51,9 @@ leaves the host), [lab.md](lab.md) (self-checks), [twin-notes.md](twin-notes.md)
   server listens on `127.0.0.1:3000`) and shows a copy of the unlock page. It gets whatever
   is typed or touched there, a passphrase as much as a fingerprint's answer. The app unlock
   in section 2.2 does not have this gap, because it checks the server first.
+- Another program on a different port of `localhost`, when the person opens its page in the
+  same browser while the vault is unlocked. Browsers send a cookie to every port of a name,
+  so that program receives the unlock cookie and can use it until the vault locks.
 - What a vendor does with data that already sits in its cloud. Wearable data starts there.
 - Side channels such as timing, row counts and dates. Section 2.3 lists which metadata
   stays readable on purpose.
@@ -299,7 +302,8 @@ Argon2id against the RFC 9106 vector and scrypt against the RFC 7914 vector.
     output. The file keeps the passkey's public key and the PRF's input, not its output. To
     unlock, the server gives a one-time challenge (two minutes, in memory) and checks the
     answer's type, challenge, origin, `localhost` as the site, that the person was verified,
-    and the signature (`infrastructure/vault-passkey.ts`). Then the PRF output must open the
+    and the signature. The origin must be `http://localhost:` and the port this server
+    listens on, never what the request's headers say. Then the PRF output must open the
     key.
   - _`device`: an app on this computer._ The app keeps a random secret behind the system's
     own check. When it is added, the server gives it a channel key. To unlock, the app
@@ -310,7 +314,9 @@ Argon2id against the RFC 9106 vector and scrypt against the RFC 7914 vector.
     not `localhost`, and send the cookie only after the answer opened. This relies on the
     server listening on `127.0.0.1` itself, as `dev`, `start` and the apps' launchers do.
   - _Adding_ needs an open vault and the passphrase typed within the last five minutes, so
-    whoever finds the page open cannot add their own finger. _Recovery and rotation_ remove
+    whoever finds the page open cannot add their own finger. _Removing_ needs an open vault
+    only, because it takes a way in away. The audit row comes before the file; if the file
+    then cannot be written, the opposite row follows. _Recovery and rotation_ remove
     every entry, because neither has the entries' secrets.
   - _The passphrase again._ After a restart of the computer, and when the passphrase was
     last typed 14 days ago or more, no entry opens the vault: the server answers 401 with
@@ -337,8 +343,10 @@ Argon2id against the RFC 9106 vector and scrypt against the RFC 7914 vector.
     still has it, until `vault:rotate` makes a new data key; old database backups stay under
     the old key.
   - _Another page on `localhost`_ can ask the browser for the same passkey. It needs the
-    person's touch, its answer carries its own port and is refused here, and the PRF output
-    is worth nothing without the key file.
+    person's touch. The browser signs that page's own port into the answer, so this server
+    refuses it, also when a program passes it on with this server's address or its own in
+    the Host header (tested through the routes). The page does get the PRF output, which is
+    worth nothing without the key file.
   - _Adding an app_ sends its secret once over loopback in the clear, as the passphrase is.
 - **Writes while locked.** Syncs, imports, renames, deletes, BodyLoop writes, notes and new
   turns are refused while locked with the same code. Syncs are started by the person, so

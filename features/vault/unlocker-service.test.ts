@@ -56,6 +56,7 @@ const harness = (options: Readonly<{ auditFails?: VaultAuditEvent }> = {}) => {
   let stored: string | null = null;
   let tokens = 0;
   let booted = 0;
+  let diskFull = false;
   const rows: string[] = [];
   const sessions = createVaultSessions(() => at);
   const record = (): VaultRecord => {
@@ -69,7 +70,10 @@ const harness = (options: Readonly<{ auditFails?: VaultAuditEvent }> = {}) => {
   const deps: UnlockerDeps = {
     read: async (): Promise<VaultRead> =>
       stored === null ? { kind: "missing" } : { kind: "found", record: record() },
-    write: async (_actor, next) => write(next),
+    write: async (_actor, next) => {
+      if (diskFull) throw new Error("disk full");
+      write(next);
+    },
     sessions,
     audit: async (_actor, event, failures = 0) => {
       if (event === options.auditFails) throw new Error("audit down");
@@ -92,6 +96,9 @@ const harness = (options: Readonly<{ auditFails?: VaultAuditEvent }> = {}) => {
     write,
     advance: (ms: number) => {
       at += ms;
+    },
+    fillDisk: () => {
+      diskFull = true;
     },
     restart: () => {
       sessions.lock(ACTOR);
@@ -357,6 +364,20 @@ describe("adding and removing", () => {
     ).toMatchObject({ status: 503 });
     expect(h.record().unlockers ?? []).toEqual([]);
     expect(failing.record().unlockers ?? []).toEqual([]);
+  });
+
+  test("a change that cannot be saved is followed by the opposite row", async () => {
+    const { h } = await setUp();
+    const { id } = await withPasskey(h);
+    const ready = await begin(h, "passkey");
+    const made = syntheticPasskey().create(ready.challenge, ready.prfInput ?? "");
+    h.fillDisk();
+    const add = await addPasskey(h.deps, ACTOR, { name: "Mac", ...made }, ORIGIN);
+    expect(add).toMatchObject({ status: 503 });
+    expect(h.rows.slice(-2)).toEqual(["passkeyAdded 0", "passkeyRemoved 0"]);
+    expect(await removeUnlocker(h.deps, ACTOR, id)).toMatchObject({ status: 503 });
+    expect(h.rows.slice(-2)).toEqual(["passkeyRemoved 0", "passkeyAdded 0"]);
+    expect(h.record().unlockers).toHaveLength(1);
   });
 
   test("the file holds no PRF output, and the passphrase entries stay byte for byte", async () => {

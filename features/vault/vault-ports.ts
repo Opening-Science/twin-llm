@@ -15,7 +15,7 @@ import {
 } from "@/infrastructure/vault-runtime";
 import { vaultSessions } from "@/infrastructure/vault-session";
 
-import { createUnlockerHandlers } from "./unlocker-handlers";
+import { createUnlockerHandlers, passkeyOrigin } from "./unlocker-handlers";
 import {
   listUnlockers,
   passkeyState,
@@ -74,6 +74,10 @@ export const myUnlockers = async (): Promise<readonly UnlockerView[]> => {
   const found = await listUnlockers(unlockerDeps(), actorId);
   return "kind" in found ? [] : found;
 };
+
+/** Whether a page opened at this Host can use a passkey here. */
+export const passkeyWorksAt = (host: string | null): boolean =>
+  passkeyOrigin(host, listeningPort()) !== null;
 
 /** What the lock page may say about the fingerprint; it learns nothing else. */
 export const myPasskeyState = async (): Promise<PasskeyState> => {

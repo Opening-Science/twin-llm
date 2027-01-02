@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { hostnameOfHostHeader } from "@/infrastructure/auth-off-request-guard";
 import { PASSKEY_RP_ID } from "@/infrastructure/vault-passkey";
 import { tokenToCheck, unlockTokens } from "@/infrastructure/vault-gate";
 import { MAX_PASSPHRASE_LENGTH } from "@/infrastructure/vault-passphrase-policy";
@@ -40,19 +39,24 @@ import { refused, type Refused } from "./vault-service";
 export type UnlockerHandlerDeps = Omit<VaultHandlerDeps, "service"> &
   Readonly<{ service: () => UnlockerDeps }>;
 
-/** True when the page was opened at the one name a passkey works at. */
-export const isPasskeyHost = (host: string | null): boolean =>
-  host !== null && hostnameOfHostHeader(host) === PASSKEY_RP_ID;
-
 /**
- * This page's origin when a passkey can work here, else null. Browsers bind a
- * passkey to a name and refuse an address in numbers, so the person has to
- * open TwinLLM at `localhost`. Nothing else is offered on any other address.
+ * The one origin a passkey's answer may come from, or null when a passkey
+ * cannot work for this request. Browsers bind a passkey to a name and refuse
+ * an address in numbers, so the person has to open TwinLLM at `localhost`.
+ *
+ * It is made from the port this server listens on, never from the request:
+ * whoever sends a request writes its Host and forwarding headers. Another
+ * program on `localhost:4000` could show a copy of the lock page, take the
+ * person's touch there and pass the answer on with its own address as the
+ * Host. The browser signs the address it was really on, and that is not ours.
  */
-export const passkeyOrigin = (request: Request): string | null => {
-  const host = request.headers.get("host");
-  if (host === null || !isPasskeyHost(host)) return null;
-  return `${unlockCookieSecure(request, false) ? "https" : "http"}://${host.toLowerCase()}`;
+export const passkeyOrigin = (
+  host: string | null,
+  port: number | null,
+): string | null => {
+  if (port === null) return null;
+  const own = port === 80 ? PASSKEY_RP_ID : `${PASSKEY_RP_ID}:${port}`;
+  return host?.toLowerCase() === own ? `http://${own}` : null;
 };
 
 const b64 = (max: number) =>
@@ -110,6 +114,9 @@ const notHere = (): Response =>
   refusedResponse(refused(404, VAULT_COPY.noUnlocker, "none"));
 
 export const createUnlockerHandlers = (deps: UnlockerHandlerDeps) => {
+  const originOf = (request: Request): string | null =>
+    passkeyOrigin(request.headers.get("host"), deps.service().port);
+
   type Run = (request: Request, actorId: string) => Promise<Response>;
 
   const personal =
@@ -153,7 +160,7 @@ export const createUnlockerHandlers = (deps: UnlockerHandlerDeps) => {
   const beginAdd = unlocked("begin adding an unlocker", async (request, actorId) => {
     const body = await readVaultJson(request, beginBody);
     if (body === null) return badRequest();
-    if (body.kind === "passkey" && passkeyOrigin(request) === null) return notHere();
+    if (body.kind === "passkey" && originOf(request) === null) return notHere();
     const result = await beginAddUnlocker(
       deps.service(),
       actorId,
@@ -172,7 +179,7 @@ export const createUnlockerHandlers = (deps: UnlockerHandlerDeps) => {
       const result = await addDevice(deps.service(), actorId, body);
       return answer(result, ({ unlocker, channelKey }) => ({ unlocker, channelKey }));
     }
-    const origin = passkeyOrigin(request);
+    const origin = originOf(request);
     if (origin === null) return notHere();
     const result = await addPasskey(deps.service(), actorId, body, origin);
     return answer(result, ({ unlocker }) => ({ unlocker }));
@@ -186,7 +193,7 @@ export const createUnlockerHandlers = (deps: UnlockerHandlerDeps) => {
     })(request);
 
   const beginPasskey = personal("begin passkey unlock", async (request, actorId) => {
-    if (passkeyOrigin(request) === null) return notHere();
+    if (originOf(request) === null) return notHere();
     const result = await beginPasskeyUnlock(deps.service(), actorId);
     return answer(result, ({ challenge, prfInput, credentialIds }) => ({
       challenge,
@@ -196,7 +203,7 @@ export const createUnlockerHandlers = (deps: UnlockerHandlerDeps) => {
   });
 
   const passkey = personal("passkey unlock", async (request, actorId) => {
-    const origin = passkeyOrigin(request);
+    const origin = originOf(request);
     if (origin === null) return notHere();
     const body = await readVaultJson(request, passkeyBody);
     if (body === null) return badRequest();

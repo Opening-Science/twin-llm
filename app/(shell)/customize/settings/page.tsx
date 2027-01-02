@@ -17,9 +17,8 @@ import { SettingsScreen } from "@/features/settings/settings-screen";
 import { SETTING_DEFAULTS } from "@/features/settings/settings-view";
 import { runnableSkills } from "@/features/skills/load-skills";
 import { lockedScreen } from "@/features/vault/page-gate";
-import { isPasskeyHost } from "@/features/vault/unlocker-handlers";
 import { UnlockerSettings } from "@/features/vault/unlocker-settings";
-import { myUnlockers } from "@/features/vault/vault-ports";
+import { myUnlockers, passkeyWorksAt } from "@/features/vault/vault-ports";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { gbdEnv, serverEnv, servicesSetUp } from "@/infrastructure/env";
@@ -97,7 +96,7 @@ export default async function CustomizeSettingsPage() {
       {mode === "personal" && actor !== null ? (
         <UnlockerSettings
           unlockers={await myUnlockers()}
-          addressWorks={isPasskeyHost((await headers()).get("host"))}
+          addressWorks={passkeyWorksAt((await headers()).get("host"))}
         />
       ) : null}
     </>

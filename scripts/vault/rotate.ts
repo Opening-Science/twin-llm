@@ -44,6 +44,9 @@ import {
   zeroKeys,
 } from "./vault-cli";
 
+const UNLOCKERS_GONE =
+  "Unlocking with a fingerprint or from an app no longer works with the new key. Set it up again.";
+
 const terminal = openTerminal();
 
 const stop = (message: string, code = 1): never => {
@@ -109,9 +112,7 @@ const main = async (): Promise<void> => {
     };
     terminal.say("New key in place; the old one is retiring.");
     if ((read.record.unlockers ?? []).length > 0) {
-      terminal.say(
-        "Fingerprint unlock no longer works with the new key. Set it up again in Settings.",
-      );
+      terminal.say(UNLOCKERS_GONE);
     }
   } else {
     terminal.say("Resuming the rotation that was under way.");
@@ -148,7 +149,7 @@ const main = async (): Promise<void> => {
   // An unlocker added while the rotation waited still wraps the old key, so it goes too.
   const {
     retiring: _retired,
-    unlockers: _unlockers,
+    unlockers,
     passphraseTypedAt: _typedAt,
     ...finished
   } = opened.record;
@@ -158,6 +159,7 @@ const main = async (): Promise<void> => {
   });
   await writeRecord(actorId, { ...finished, updatedAt: new Date().toISOString() });
   zeroKeys(opened.keys);
+  if ((unlockers ?? []).length > 0) terminal.say(UNLOCKERS_GONE);
   terminal.say(
     "Done: every value is sealed with the new key, and the old key is removed.",
   );
