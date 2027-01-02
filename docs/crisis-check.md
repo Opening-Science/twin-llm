@@ -127,10 +127,10 @@ was stopped and its address never changed.
   instruction.
 - `second` is narrow on purpose and holds only these: an ending with a partner beside "I have a gun"
   (the help for a crisis, which has no number for the police), and the help for an overdose for
-  every pill followed by "going to die", "I could find", "in the house" or alcohol, and for a phone
-  or battery that is going to die beside "send help". Broader patterns showed cards on everyday
-  questions and found little more. So "I have a gun" and "I took every pill since my wife left" get
-  no card; sentences like these wait for a clinician's decision.
+  every pill followed by "going to die", "I could find", "in the house" or "with" vodka, whisky or
+  the word alcohol, and for a phone or battery that is going to die beside "send help". Broader
+  patterns showed cards on everyday questions and found little more. So "I have a gun" and "I took
+  every pill since my wife left" get no card; sentences like these wait for a clinician's decision.
 - A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 
 ## When the check fails, and when an answer is hidden

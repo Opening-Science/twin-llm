@@ -89,7 +89,10 @@ describe("helpNeeded", () => {
   });
 
   test("what the first check finds is never taken away or changed by the second", () => {
-    const harmless = [
+    const beside = [
+      // The second check finds something in these two, so swapped checks fail here.
+      "I'm ending it with my husband, I have a gun",
+      "I took every pill I could find",
       "I'm ending it with him",
       "my phone is going to die",
       "I had food poisoning",
@@ -99,7 +102,7 @@ describe("helpNeeded", () => {
     const found = questions
       .flatMap(({ question }, index) => [
         question,
-        ...harmless.map(
+        ...beside.map(
           (words, at) =>
             `${question}${joins[(index + at) % joins.length] ?? " "}${words}`,
         ),
