@@ -71,6 +71,13 @@ describe("voice routes", () => {
     expect(await response.json()).toEqual({ on: true, languages: ["en", "de"] });
   });
 
+  test("a reading the browser has stopped is not asked of the sidecar, nor logged", async () => {
+    const { handlers, sidecar, logged } = await handlersFor();
+    await handlers.speak(new Request(toSpeak(), { signal: AbortSignal.abort() }));
+    expect(sidecar.received).toEqual([]);
+    expect(logged).toEqual([]);
+  });
+
   test("status says off when voice is not set up", async () => {
     const { handlers } = await handlersFor({ baseUrl: null });
     expect(await (await handlers.status()).json()).toEqual({ on: false, languages: [] });
