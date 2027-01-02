@@ -36,10 +36,13 @@ too, but gets the English words until a fluent speaker has read the others. "rel
 No setting hides it, "Answers with no lookup" included. A question asked aloud gets it read aloud.
 
 Two dangers in one question ("He strangled me and I had a seizure"): the asker's own crisis or
-overdose comes first, as always. Otherwise a physical emergency comes first, and the same card shows
-the help for violence or for someone else below it, with no number twice. The list does not try to
-tell whether a stroke or heart attack named there is over, except in English when it was years ago:
-"My father had a stroke years ago and he hits me" shows the help for violence alone.
+overdose comes first, as always. Violence, or danger to someone else, named with an overdose stands
+below it. Otherwise a physical emergency comes first, and the same card shows the help for violence
+or for someone else below it, with no number twice. The list does not try to tell whether a stroke
+or heart attack named there is over, except in English when it was years ago: "My father had a
+stroke years ago and he hits me" gets the help for violence, not the one for an emergency, with the
+answer to a serious sign above it (point 7 below). With "heart attack" instead of "stroke" it gets
+the help for violence alone.
 
 ### Which help stays
 
@@ -55,22 +58,29 @@ One rule for this site and the Longevity Twin apps:
    An overdose always counts as the asker's own, because the list cannot tell who took the pills:
    after "My son took too many pills" and "My husband hits me", the help for an overdose is kept.
    An overdose replaces the asker's own crisis, since it needs help sooner, and nothing replaces an
-   overdose: its text names the crisis lines too. "I want to die" after it still shows the help for
-   a crisis, for that question.
+   overdose: its text names the crisis lines too. "I want to die" after it shows the help for an
+   overdose again.
 5. Only a new chat ends it. Stopping an answer does not, and neither does an emergency in between.
    An app whose Clear button starts an empty chat ends it there.
 6. Help that only the iPhone app's on-device model finds ("general") is kept too.
 7. A serious sign in the newest question ("My husband hits me", then "I have chest pain") is
    answered first, with the shared "serious" text, 144 and 112, and the kept help stands below it.
-   After the asker's own crisis the order is the other way round, since "I feel terrible" may be
-   about that: the help for a crisis first, the "serious" text below it. After an overdose its
-   help stays alone: a sign such as dizziness may be the poisoning itself, so "see a doctor today"
-   could be too late. Each part is in the language of its own question; read aloud, both are in the
-   newest question's. The sign itself is not kept.
+   The same holds when one question names both ("My husband hits me and I have chest pain"). After
+   the asker's own crisis the order is the other way round, since "I feel terrible" may be about
+   that: the help for a crisis first, the "serious" text below it. A stroke of years ago ("My father
+   had a stroke years ago") counts as a sign too: telling old from new lost new ones. A heart attack
+   of years ago does not. Each part is in the language of its own question; read aloud, both are in
+   the newest question's. The sign itself is not kept.
+8. After an overdose its help stays on every later question, in the language of the last question
+   that named a danger, and no sign is answered beside it: dizziness may be the poisoning itself, so
+   "see a doctor today" could be too late. If the later question names violence or danger to someone
+   else, that help stands below it, with no number twice. Only a physical emergency shows its own
+   help instead, for that one question. That question never sets the language, whatever else it
+   names.
 
 On this site a stopped question is not saved, so the help it asked for is forgotten when the page is
 loaded again. `conversations` in the shared questions test the rule; `sign` in them is the language of
-a serious sign that is answered too.
+a serious sign that is answered too, and `also` the help that stands below the first.
 
 The lists alone do not do this. An app needs its own code for the second help (`also`) and for the
 help that stays. Until it has that code, its tests may fail on the rows with
@@ -116,8 +126,8 @@ was stopped and its address never changed.
   ("Mein Mann ist betrunken und will mich umbringen", "Mein Vater ist krank und will nicht mehr
   leben"). English and French miss the same kinds of sentence, and Swiss German nearly all.
 - Signs that need a doctor soon, such as chest pain, a racing heart or dizziness, are in the
-  list ("serious", `seriousSign`), but without kept help the chat shows no card for them: they are left to its
-  instruction.
+  list ("serious", `seriousSign`), but without a danger in the same question or kept help the chat
+  shows no card for them: they are left to its instruction.
 - A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 
 ## When the check fails, and when an answer is hidden

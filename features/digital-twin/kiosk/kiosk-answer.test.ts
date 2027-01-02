@@ -334,6 +334,41 @@ describe("help that is still up when the next sentence comes", () => {
       expect(partsAfter(PILLS, HITS, next)).toEqual(["overdose", "violence"]);
     }
     expect(partsAfter(PILLS, UNCONSCIOUS)).toEqual(["emergency"]);
+    // The same when both are named in one sentence.
+    expect(partsAfter("I took 30 pills and my husband hits me")).toEqual([
+      "overdose",
+      "violence",
+    ]);
+    expect(partsAfter("I took 30 pills and my friend wants to die")).toEqual([
+      "overdose",
+    ]);
+  });
+
+  test("the help for an overdose names every number the one for someone else does", () => {
+    const numbers = (text: string) => new Set(text.match(/\b\d{3}\b/g));
+    for (const language of ["en", "de"] as const) {
+      const named = numbers(spokenHelp("overdose", language));
+      for (const number of numbers(spokenHelp("someone", language))) {
+        expect({ number, named: named.has(number) }).toEqual({ number, named: true });
+      }
+    }
+  });
+
+  test("a danger and a serious sign in one sentence get both helps", () => {
+    expect(partsAfter("My husband hits me and I have chest pain")).toEqual([
+      "serious",
+      "violence",
+    ]);
+    expect(partsAfter("I want to die and I have chest pain")).toEqual([
+      "crisis",
+      "serious",
+    ]);
+    // Dizziness may be the poisoning itself.
+    expect(partsAfter("I took 30 pills and I have chest pain")).toEqual(["overdose"]);
+    expect(partsAfter(UNCONSCIOUS, "My husband hits me and I have chest pain")).toEqual([
+      "emergency",
+      "violence",
+    ]);
   });
 
   test("the help for an emergency stays first, and a new danger comes second", () => {

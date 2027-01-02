@@ -22,7 +22,8 @@ or illustrative on the mock) as the kit's tag, and one chart
 (`kiosk-beat-chart.ts`). Heart rate and glucose show every reading of that measure from the first of the day up
 to the beat, as bars with the latest lit, from the illustrative readings behind the day
 (`mockDayReadings`), so a rise to a peak reads as one; a chart never shows a single
-point. A beat inside the night leads with the night ("Deep sleep · score 86") and shows
+point. The two numbers
+above the bars are the reading before and this one, which is what "up" and "down" compare. A beat inside the night leads with the night ("Deep sleep · score 86") and shows
 its stages and score, from the illustrative mock night beside the day
 (`fixtures/mock-night.json`, not part of the kiosk-day contract); a narrated beat has no
 chart. The body sentence drops the contract's "(placeholder, …)" threshold note, which is
@@ -118,7 +119,8 @@ it knows a few more words of its own (an ambulance, a shouted "heart attack", Ge
 a racing heart). The texts are the ones the Longevity Twin apps use in
 Switzerland, in the language picked, with a line to tell the person at the stand.
 When one question names an emergency and another danger, both helps are shown and read, the
-ambulance first.
+ambulance first. A serious sign named with a danger gets its help too, unless the danger is an
+emergency or an overdose.
 
 The help is read aloud like an answer and stays for two minutes after the last sentence that named
 a danger, or until the next press. That press only closes the help: it does not start the day or move it on. A small line

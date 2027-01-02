@@ -2,11 +2,11 @@ import { z } from "zod";
 
 import {
   type Help,
+  helpFor,
   helpNeeded,
   keptHelp,
   seriousSign,
   stayingHelp,
-  withSeriousSign,
 } from "@/infrastructure/crisis-check";
 import { helpKinds, type HelpPart, spokenHelp } from "@/infrastructure/crisis-help";
 import type { SpeechLanguage } from "@/infrastructure/speech/contract";
@@ -272,7 +272,10 @@ const LISTED_SIGN = "I have chest pain";
  * where to call for an ambulance or a poisoning. Help for an emergency stays
  * first, and the new danger comes second. Help for an overdose says all that
  * the one for an emergency does and names the crisis lines too, so only
- * violence comes with it. An emergency named after it takes its place.
+ * violence comes with it, just named or still on the screen. The chat shows the
+ * help for someone else there as well; here it would name no new number, and
+ * both together are longer than any help looked at on the screen so far. An
+ * emergency named after it takes its place.
  */
 const partsFor = (needed: Help, up: HelpUp | null): readonly HelpPart[] => {
   const shown = up?.parts ?? [];
@@ -281,7 +284,7 @@ const partsFor = (needed: Help, up: HelpUp | null): readonly HelpPart[] => {
     return inEmergency && needed.also === undefined ? shown : helpKinds(needed);
   }
   if (needed.kind === "overdose" || up?.kept?.kind === "overdose") {
-    const violence = needed.kind === "violence" || shown.includes("violence");
+    const violence = needed.also === "violence" || shown.includes("violence");
     return violence ? ["overdose", "violence"] : ["overdose"];
   }
   return inEmergency ? ["emergency", needed.kind] : helpKinds(needed);
@@ -293,13 +296,14 @@ const partsFor = (needed: Help, up: HelpUp | null): readonly HelpPart[] => {
  * get their fixed text too. Rather once too often than never.
  *
  * `up` is the help still on the screen. What is kept behind it is the shared
- * rule's (`keptHelp`), and so is the order with a serious sign
- * (`withSeriousSign`, `helpKinds`). A sign after an emergency or an overdose
+ * rule's (`helpFor`, `keptHelp`), and so is the order with a serious sign
+ * (`helpKinds`). A sign after an emergency or an overdose
  * has the help on the screen read again: "see a doctor today" is weaker.
  */
 export const urgentHelp = (text: string, up: HelpUp | null = null): HelpUp | null => {
   const kept = up?.kept ?? null;
-  const needed = helpNeeded(text);
+  // `helpFor` alone would bring back the kept help for any sentence at all.
+  const needed = helpNeeded(text) === null ? null : helpFor(text, kept);
   if (needed !== null) {
     const stays = needed.kind === "unchecked" ? needed : stayingHelp(needed);
     return { parts: partsFor(needed, up), kept: keptHelp(stays, kept) };
@@ -321,7 +325,7 @@ export const urgentHelp = (text: string, up: HelpUp | null = null): HelpUp | nul
     GERMAN_SIGNS.test(said)
   ) {
     if (up?.parts.some((part) => part === "emergency" || part === "overdose")) return up;
-    const both = withSeriousSign(kept, LISTED_SIGN);
+    const both = helpFor(LISTED_SIGN, kept);
     return { parts: both === null ? ["serious"] : helpKinds(both), kept };
   }
   // A bare "help" names no danger, so it never replaces help for one.
