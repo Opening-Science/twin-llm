@@ -1,5 +1,3 @@
-import { headers } from "next/headers";
-
 import { gbdFiguresImported } from "@/features/chat/gbd-local-tool-deps";
 import { saveLiveSourceChoice } from "@/features/connectors/live-source-actions";
 import { saveNotesLoading } from "@/features/memory/note-actions";
@@ -16,9 +14,7 @@ import { saveFeatureChoice } from "@/features/settings/feature-choice-action";
 import { SettingsScreen } from "@/features/settings/settings-screen";
 import { SETTING_DEFAULTS } from "@/features/settings/settings-view";
 import { runnableSkills } from "@/features/skills/load-skills";
-import { lockedScreen } from "@/features/vault/page-gate";
-import { UnlockerSettings } from "@/features/vault/unlocker-settings";
-import { myUnlockers, passkeyWorksAt } from "@/features/vault/vault-ports";
+import { lockedScreen, unlockerSection } from "@/features/vault/page-gate";
 import { resolveActorId } from "@/infrastructure/auth-actor";
 import { findAppUserId } from "@/infrastructure/current-user";
 import { gbdEnv, serverEnv, servicesSetUp } from "@/infrastructure/env";
@@ -93,12 +89,7 @@ export default async function CustomizeSettingsPage() {
           saveChoice: saveFeatureChoice,
         }}
       />
-      {mode === "personal" && actor !== null ? (
-        <UnlockerSettings
-          unlockers={await myUnlockers()}
-          addressWorks={passkeyWorksAt((await headers()).get("host"))}
-        />
-      ) : null}
+      {await unlockerSection()}
     </>
   );
 }
