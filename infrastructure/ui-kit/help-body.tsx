@@ -13,7 +13,8 @@ import { helpCardLanguage, helpCopies, helpLabels } from "../crisis-help";
  * very narrow box, or with very large text, the number stands above its label.
  *
  * Two dangers in one question show both helps, the ambulance first. So does a
- * serious sign after help that stays, each part in its own question's language.
+ * serious sign named with a danger or after it, each part in its own question's
+ * language.
  */
 export const HelpBody = ({ help }: Readonly<{ help: Help }>) => {
   const language = helpCardLanguage(help);

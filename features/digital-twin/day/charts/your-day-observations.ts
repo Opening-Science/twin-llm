@@ -4,6 +4,7 @@ import { MEASURES } from "@/packages/personal-data/wearable-measure-codes";
 import { type AvailableReading } from "@/packages/query-tools/replay/items";
 
 import { chartOrganCues, organEffectPlan } from "./organ-effects";
+import { isSharedVendorCode } from "./vendor-measures";
 import { chartPresentation, unitIdentity } from "./your-day-chart-units";
 import { observationParticleSource } from "./your-day-particle-sources";
 import {
@@ -29,17 +30,29 @@ export type DayObservation = Readonly<{
   interval_min: number;
 }>;
 
+/** One identity for what a reading measures, within whatever `owner` keeps apart. */
+const identityOf = (owner: string, row: DayObservation): string =>
+  JSON.stringify([
+    owner,
+    row.code === null
+      ? row.label
+      : isSharedVendorCode(row.codeSystem, row.code)
+        ? [row.codeSystem, row.code, row.label]
+        : [row.codeSystem, row.code],
+    unitIdentity(row.unit),
+    row.timing,
+  ]);
+
 /**
  * What a reading measures, apart from the read it came in: `sourceId`
  * numbers imports per read, so a range and a day name the same import apart.
  */
 export const observationMeasure = (row: DayObservation): string =>
-  JSON.stringify([
-    row.source,
-    row.code === null ? row.label : [row.codeSystem, row.code],
-    unitIdentity(row.unit),
-    row.timing,
-  ]);
+  identityOf(row.source, row);
+
+/** The series a reading belongs to within one read; two imports stay apart. */
+export const observationSeries = (row: DayObservation): string =>
+  identityOf(row.sourceId, row);
 
 export function observationCharts(
   rows: readonly DayObservation[],
@@ -47,13 +60,7 @@ export function observationCharts(
 ): YourDayChartDefinition[] {
   const groups = new Map<string, DayObservation[]>();
   for (const row of rows) {
-    const identity = row.code === null ? row.label : [row.codeSystem, row.code];
-    const id = JSON.stringify([
-      row.sourceId,
-      identity,
-      unitIdentity(row.unit),
-      row.timing,
-    ]);
+    const id = observationSeries(row);
     const group = groups.get(id);
     if (group) group.push(row);
     else groups.set(id, [row]);
