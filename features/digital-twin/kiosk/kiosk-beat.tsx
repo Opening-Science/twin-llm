@@ -32,7 +32,8 @@ import { KioskDayStrip } from "./kiosk-strip-view";
  * the person was doing as the label, the body sentence as the card's
  * sentence, the value line with its source as the kit's tag, and one kit
  * chart (`kiosk-beat-chart.ts`): range bars for heart rate and glucose so
- * far, the night's stages and score for a beat in the night, none for a
+ * far, with the reading before beside this one, as the words say how it moved
+ * since then, the night's stages and score for a beat in the night, none for a
  * narrated beat. Above it, which beat of how many and the day strip. A
  * window's beat keeps "Worth a look" with the eye and its note. The one
  * disclaimer is the screen's footer; the tag says where each value comes from.
@@ -104,10 +105,10 @@ export const KioskBeatCard = ({
                 values={chart.values}
                 target={null}
                 floor={chart.floor}
-                axis={[chart.first.time, chart.now.time]}
+                axis={[chart.from, chart.now.time]}
                 reference={{
-                  label: chart.first.time,
-                  value: formatNumber(chart.first.value, 0),
+                  label: chart.before.time,
+                  value: formatNumber(chart.before.value, 0),
                   unit: chart.unit,
                 }}
                 last={{
