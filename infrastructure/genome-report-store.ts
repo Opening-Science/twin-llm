@@ -7,6 +7,8 @@ import {
   type RsidGenotypeRow,
 } from "@/packages/ark-adapter/rsid-genotypes";
 
+import { type AppendInput, appendInTransaction } from "@/packages/audit/append";
+
 import { database } from "./database";
 import { type FieldCipher, openJson, plainCipher, sealJson } from "./field-cipher";
 import { cipherForActor, cipherForUser } from "./field-cipher-runtime";
@@ -146,21 +148,26 @@ export const otherGenomeReports = async (
 };
 
 /**
- * Sets whose DNA one of the actor's own reports was made from. Only a report
- * of this actor (not a synthetic one) is changed; false when there is none
- * with that id. Opens nothing.
+ * Sets whose DNA one of the actor's own reports was made from, and writes its
+ * audit row in the same transaction: the mark never changes without its row.
+ * Only a report of this actor (not a synthetic one) is changed; `marked` is
+ * false when there is none with that id. Opens nothing.
  */
 export const markGenomeReport = async (
   clerkId: string,
   id: string,
   origin: MarkedGenomeReportOrigin,
-): Promise<boolean> => {
-  const updated = await database().genomeReport.updateMany({
-    where: { id, isSynthetic: false, user: { clerkId } },
-    data: { origin },
+  log: (marked: boolean) => AppendInput,
+): Promise<boolean> =>
+  database().$transaction(async (tx) => {
+    const updated = await tx.genomeReport.updateMany({
+      where: { id, isSynthetic: false, user: { clerkId } },
+      data: { origin },
+    });
+    const marked = updated.count === 1;
+    await appendInTransaction(tx, log(marked));
+    return marked;
   });
-  return updated.count === 1;
-};
 
 export type NewGenomeReport = Readonly<{
   userId: string;

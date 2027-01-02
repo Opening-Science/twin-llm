@@ -77,8 +77,8 @@ from `parseRsidGenotypesReport`, the exact `report` text), with `isSynthetic` tr
 
 - A CHECK constraint allows exactly one owner: a user's own report
   (`isSynthetic` false, `userId` set) or a synthetic subject's (`isSynthetic` true,
-  `subjectRef` set, no user). `latestGenomeReport`, which the chat tools and the
-  dashboard read, also asks for `isSynthetic` false.
+  `subjectRef` set, no user). `latestOwnGenomeReport`, which the chat tools and the
+  dashboard read, also asks for `isSynthetic` false (and for `origin` "own").
 - `subjectRef` is a foreign key to the warehouse `subjects` table, so the subject
   must already be ingested; a subject that is not there is skipped and counted. A
   subject that is not synthetic, or belongs to another cohort, is refused and the run

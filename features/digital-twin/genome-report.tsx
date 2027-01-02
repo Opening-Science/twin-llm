@@ -10,13 +10,8 @@ import {
 import { Button } from "@/infrastructure/ui-kit/button";
 import { StatusBadge } from "@/infrastructure/ui-kit/status-badge";
 
-import {
-  type GenomeReportView,
-  isMarkPayload,
-  isReportPayload,
-  isRunPayload,
-  runFailure,
-} from "./genome-report-view";
+import { afterMark, afterRun, type Reports, type Settled } from "./genome-report-flow";
+import { type GenomeReportView, isReportPayload } from "./genome-report-view";
 import { GENOME_REPORT_COPY as COPY } from "./twin-page-copy";
 
 /**
@@ -33,15 +28,17 @@ import { GENOME_REPORT_COPY as COPY } from "./twin-page-copy";
  * one asks whose DNA it is.
  */
 
-type Reports = Readonly<{
-  report: GenomeReportView | null;
-  others: readonly GenomeReportView[];
-}>;
-
 type Phase =
   | Readonly<{ kind: "loading" }>
   | Readonly<{ kind: "hidden" }>
-  | (Reports & Readonly<{ kind: "ready"; error: string | null }>)
+  | (Reports &
+      Readonly<{
+        kind: "ready";
+        error: string | null;
+        notice?: string | null;
+        /** False when the lists could not be loaded: only the error is shown. */
+        loaded?: boolean;
+      }>)
   | (Reports & Readonly<{ kind: "running" }>);
 
 type GenomeReportProps = Readonly<{
@@ -218,25 +215,21 @@ export const GenomeReport = ({ preview }: GenomeReportProps) => {
   if (phase.kind === "hidden" || phase.kind === "loading") return null;
 
   const { report, others } = phase;
+  const running = phase.kind === "running";
+
+  const settle = (settled: Settled) => setPhase({ kind: "ready", ...settled });
+
   const run = () => {
     setPhase({ kind: "running", report, others });
     void fetch("/api/genome/run", { method: "POST" })
       .then((response) => response.json())
-      .then((value: unknown) => {
-        const payload = isRunPayload(value) ? value : runFailure("error");
-        setPhase(
-          payload.ok
-            ? // A new report is unmarked: it stands apart until the person says whose DNA it is.
-              { kind: "ready", report, others: [payload.report, ...others], error: null }
-            : { kind: "ready", report, others, error: payload.message },
-        );
-      })
-      .catch(() =>
-        setPhase({ kind: "ready", report, others, error: runFailure("error").message }),
-      );
+      .catch(() => null)
+      .then((value: unknown) => afterRun(value, loadReports))
+      .then(settle);
   };
 
   const mark: Mark = (id, origin) => {
+    if (running) return;
     setMarking(true);
     void fetch("/api/genome/report/mark", {
       method: "POST",
@@ -244,15 +237,25 @@ export const GenomeReport = ({ preview }: GenomeReportProps) => {
       body: JSON.stringify({ id, origin }),
     })
       .then((response) => response.json())
-      .then(async (value: unknown) => {
-        if (!isMarkPayload(value) || !value.ok) throw new Error("not marked");
-        const reports = await loadReports();
-        if (reports === null) throw new Error("not reloaded");
-        setPhase({ kind: "ready", ...reports, error: null });
-      })
-      .catch(() => setPhase({ kind: "ready", report, others, error: COPY.markFailed }))
+      .catch(() => null)
+      .then((value: unknown) => afterMark(value, { report, others }, loadReports))
+      .then(settle)
       .finally(() => setMarking(false));
   };
+
+  const busy = marking || running;
+
+  if (phase.kind === "ready" && phase.loaded === false) {
+    // What is stored is not known: only the sentence, no "no report yet" and no Run.
+    return (
+      <article className="surface px-4 py-5 lg:col-span-2">
+        <h2 className="font-display text-xl tracking-tight">{COPY.title}</h2>
+        <p role="alert" className="mt-4 text-sm leading-relaxed">
+          {phase.error ?? COPY.loadFailed}
+        </p>
+      </article>
+    );
+  }
 
   return (
     <article className="surface px-4 py-5 lg:col-span-2">
@@ -265,13 +268,18 @@ export const GenomeReport = ({ preview }: GenomeReportProps) => {
         </div>
         <Button
           variant={report === null && others.length === 0 ? "primary" : "secondary"}
-          disabled={phase.kind === "running"}
+          disabled={busy}
           onClick={run}
         >
           {report === null && others.length === 0 ? COPY.run : COPY.runAgain}
         </Button>
       </div>
       {phase.kind === "running" ? <Waiting /> : null}
+      {phase.kind === "ready" && phase.notice ? (
+        <p role="status" className="text-muted-foreground mt-4 text-sm leading-relaxed">
+          {phase.notice}
+        </p>
+      ) : null}
       {phase.kind === "ready" && phase.error !== null ? (
         <p role="alert" className="mt-4 text-sm leading-relaxed">
           {phase.error}
@@ -284,14 +292,14 @@ export const GenomeReport = ({ preview }: GenomeReportProps) => {
       ) : (
         <>
           <ReportTable report={report} />
-          <MarkButtons report={report} mark={mark} busy={marking} />
+          <MarkButtons report={report} mark={mark} busy={busy} />
         </>
       )}
       {others.length > 0 ? (
         <div className="mt-6">
           <h3 className="text-sm font-medium">{COPY.otherTitle}</h3>
           {others.map((other) => (
-            <OtherReport key={other.id} report={other} mark={mark} busy={marking} />
+            <OtherReport key={other.id} report={other} mark={mark} busy={busy} />
           ))}
         </div>
       ) : null}

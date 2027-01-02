@@ -103,6 +103,12 @@ describe("an audit event's name in plain words", () => {
       group: "Changed",
       what: "Body scan deleted",
     });
+    // Marking a genome report is the person changing their record, not a read by the model.
+    expect(describeAccess("genome.report.mark")).toEqual({
+      group: "Changed",
+      who: "Your sign-in",
+      what: "Genome report marked as your own or as a test",
+    });
     expect(describeAccess("vault.locked.skip.bodyloop-upload")).toEqual({
       group: "Refused",
       who: "This app",

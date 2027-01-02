@@ -78,7 +78,10 @@ const fakePorts = (
     ensureUserId: async () => "user-1",
     latest: async () => null,
     others: async () => [],
-    mark: async () => true,
+    mark: async (_actor, _id, _origin, log) => {
+      seen.audits.push(log(true));
+      return true;
+    },
     recordDisclosure: async (disclosure) => {
       seen.disclosures.push(disclosure);
       seen.order.push("ledger");
@@ -522,8 +525,9 @@ describe("own, test and unmarked reports (the twin page and the mark route)", ()
   test("marking: own or test only, audited with the id and the choice, nothing opened", async () => {
     const calls: [string, string, string][] = [];
     const { ports, seen } = fakePorts({
-      mark: async (actor, id, origin) => {
+      mark: async (actor, id, origin, log) => {
         calls.push([actor, id, origin]);
+        seen.audits.push(log(true));
         return true;
       },
     });
@@ -539,6 +543,7 @@ describe("own, test and unmarked reports (the twin page and the mark route)", ()
         actor: "local",
         sessionId: "session-1",
         subjectRef: null,
+        keyRef: "owner:local",
         tool: "genome.report.mark",
         args: { report_id: "r-new", origin: "test" },
         result: { marked: true },
@@ -549,6 +554,18 @@ describe("own, test and unmarked reports (the twin page and the mark route)", ()
 
   test("marking refuses unknown, odd bodies, other people's reports and a closed permit", async () => {
     const { ports } = fakePorts({ mark: async () => false });
+    // The mark and its audit row are one transaction: when it fails, a coded answer.
+    const failing = fakePorts({
+      mark: async () => {
+        throw new Error("audit chain unavailable");
+      },
+    });
+    const failed = await postGenomeMarkResponse(
+      markRequest({ id: "r", origin: "test" }),
+      failing.ports,
+    );
+    expect(failed.status).toBe(500);
+    expect(await failed.json()).toEqual({ ok: false, code: "not-saved" });
     expect(
       (await postGenomeMarkResponse(markRequest({ id: "r", origin: "unknown" }), ports))
         .status,
@@ -575,5 +592,29 @@ describe("own, test and unmarked reports (the twin page and the mark route)", ()
         )
       ).status,
     ).toBe(403);
+  });
+});
+
+describe("the mark's audit row", () => {
+  test("an id that names none of this person's reports is not written into the log", async () => {
+    const { ports, seen } = fakePorts({
+      mark: async (_actor, _id, _origin, log) => {
+        seen.audits.push(log(false));
+        return false;
+      },
+    });
+    const response = await postGenomeMarkResponse(
+      new Request("http://localhost/api/genome/report/mark", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: "someone-elses-report", origin: "own" }),
+      }),
+      ports,
+    );
+    expect(response.status).toBe(404);
+    expect(seen.audits.map((row) => row.args)).toEqual([
+      { report_id: null, origin: "own" },
+    ]);
+    expect(JSON.stringify(seen.audits)).not.toContain("someone-elses-report");
   });
 });

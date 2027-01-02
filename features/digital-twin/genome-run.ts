@@ -26,6 +26,7 @@ import {
   type StoredGenomeReport,
 } from "@/infrastructure/genome-report-store";
 import { append, type AppendInput } from "@/packages/audit/append";
+import { ownerKeyRef } from "@/packages/audit/subject-keys";
 import {
   appRun,
   dataList,
@@ -93,7 +94,13 @@ export type GenomeRunPorts = Readonly<{
   ensureUserId: (actor: string) => Promise<string>;
   latest: (actor: string) => Promise<StoredGenomeReport | null>;
   others: (actor: string) => Promise<readonly StoredGenomeReport[]>;
-  mark: (actor: string, id: string, origin: MarkedGenomeReportOrigin) => Promise<boolean>;
+  /** Marks a report and writes `log(marked)` in the same transaction. */
+  mark: (
+    actor: string,
+    id: string,
+    origin: MarkedGenomeReportOrigin,
+    log: (marked: boolean) => AppendInput,
+  ) => Promise<boolean>;
   save: (input: NewGenomeReport) => Promise<StoredGenomeReport>;
   audit: (input: AppendInput) => Promise<unknown>;
   recordDisclosure: RecordDisclosure;
@@ -306,7 +313,8 @@ const markReply = (payload: GenomeMarkPayload, status = 200): Response =>
 /**
  * The person says whose DNA one of their stored reports was made from: their
  * own or a test genome. Only their own reports can be marked, nothing is
- * opened, and the mark is audited with the report id and the choice only.
+ * opened, and the mark and its audit row (report id and choice only, keyed
+ * to the owner) are written in one transaction, or neither is.
  */
 export const postGenomeMarkResponse = async (
   request: Request,
@@ -318,16 +326,27 @@ export const postGenomeMarkResponse = async (
   if (!ports.permit().ok) return markReply({ ok: false, code: "not-permitted" }, 403);
   const mark = await readMark(request);
   if (mark === null) return markReply({ ok: false, code: "bad-request" }, 400);
-  const marked = await ports.mark(actor, mark.id, mark.origin);
-  await ports.audit({
-    actor,
-    sessionId: ports.sessionId(),
-    subjectRef: null,
-    tool: GENOME_MARK_AUDIT_TOOL,
-    args: { report_id: mark.id, origin: mark.origin },
-    result: { marked },
-    rowCount: 0,
-  });
+  const sessionId = ports.sessionId();
+  const marked = await ports
+    .mark(actor, mark.id, mark.origin, (done) => ({
+      actor,
+      sessionId,
+      subjectRef: null,
+      keyRef: ownerKeyRef(actor),
+      tool: GENOME_MARK_AUDIT_TOOL,
+      // The id goes into the permanent log only when it named one of this person's reports.
+      args: { report_id: done ? mark.id : null, origin: mark.origin },
+      result: { marked: done },
+      rowCount: 0,
+    }))
+    .catch((error: unknown) => {
+      console.error(
+        "[genome] report mark failed",
+        error instanceof Error ? error.name : "unknown",
+      );
+      return null;
+    });
+  if (marked === null) return markReply({ ok: false, code: "not-saved" }, 500);
   return marked
     ? markReply({ ok: true, id: mark.id, origin: mark.origin })
     : markReply({ ok: false, code: "not-found" }, 404);
