@@ -40,7 +40,7 @@ export const MY_DAY_BEATS = "Moments of the day";
 export const MY_DAY_NO_BEATS = "Nothing to show on this day.";
 export const MY_DAY_UTC = "Times are UTC.";
 export const MY_DAY_NOT_RECORDED =
-  "No activity is recorded for this day, so each moment just says “Reading”.";
+  "No activity is recorded for this day, so each reading is just called “Reading”.";
 
 /**
  * Names nobody: the day's `reviewer` is a first name, which says nothing to a
@@ -56,6 +56,16 @@ export const MY_DAY_ABOUT = "How to read this day";
 /** One option of the day picker: the day and how many readings it holds. */
 export const myDayOption = (day: string, readings: number): string =>
   `${formatDate(day)} · ${readings} ${readings === 1 ? "reading" : "readings"}`;
+
+/**
+ * A moment's sentence in this page's own words. Only the page rewords it: the
+ * sentence comes from `day-beats.ts`, which a model reads too, as the answer of
+ * `show_my_day`, so it stays the same there.
+ */
+export const momentSentence = (text: string): string =>
+  text
+    .replace("this beat describes what usually happens", "this is what usually happens")
+    .replace("past the threshold", "past the limit");
 
 /** Under a pressed beat: what the twin now shows. */
 export const myDayShows = (label: string): string => `The body shows: ${label}.`;

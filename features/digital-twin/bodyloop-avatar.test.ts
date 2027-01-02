@@ -34,6 +34,7 @@ import {
 import { initialPanel } from "./panel-state";
 import { ScanOverlayBox } from "./scan-overlay-box";
 import { DEFAULT_OVERLAYS } from "./scan-overlays";
+import { syncLabelOf } from "./body-twin-copy";
 
 /** The line that used to stand above a Demo-only picker (removed in D6). */
 const NO_SUBJECTS_LINE = "No BodyLoop subjects";
@@ -83,7 +84,7 @@ describe("BodyLoop avatar viewer", () => {
     expect(source).toContain("autoRotate");
     expect(source).toContain("prefers-reduced-motion");
     expect(source).toContain("PMREMGenerator");
-    expect(source).toContain("SCAN_SYNC_AGAIN");
+    expect(source).toContain("{syncLabel}");
     expect(source).not.toContain("camera.near =");
     expect(source).not.toContain("obj.visible");
   });
@@ -97,6 +98,12 @@ describe("BodyLoop avatar viewer", () => {
     // body; a person's own scan has no organs fitted to it, so it never sweeps.
     const kiosk = readFileSync(join(import.meta.dir, "kiosk/kiosk-twin.tsx"), "utf8");
     expect(kiosk).toContain("sweep={bodyUrl === null}");
+  });
+
+  test("a scan that was synced, whole or in part, is synced again", () => {
+    expect(syncLabelOf("complete")).toBe("Sync again");
+    expect(syncLabelOf("incomplete")).toBe("Sync again");
+    expect(syncLabelOf("missing")).toBe("Sync this scan");
   });
 
   test("the CT reference, a real person's scan, is never called a synthetic body", () => {
