@@ -101,6 +101,8 @@ data/anatomy/
 data/scans/
 # The offline street map's city extract, fonts and icons (docs/offline-map.md)
 data/maps/
+# Kiosk wake word models (CC BY 4.0, fetched by bun run wake-word:fetch; never commit)
+data/wake-word/
 # Open-licence article text (bun run literature:fetch; never commit downloaded text)
 data/literature/
 # Synthetic genomes and reports (bun run genome:synth / genome:ingest)

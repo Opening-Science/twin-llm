@@ -4294,6 +4294,155 @@
   outline-offset: -6px;
 }
 
+/* Push to talk (kiosk-voice.tsx): the chat's microphone, drawn large at the
+   foot of the twin and above the screen-wide press, so holding it never
+   moves the day on. Only the buttons take a press; the words do not. */
+.kiosk-voice {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 11;
+  display: grid;
+  justify-items: end;
+  gap: 0.5em;
+  padding: 0 clamp(0.5rem, 2vw, 4rem) clamp(0.25rem, 1vh, 2rem);
+  font-size: clamp(0.9rem, 1.45vh, 3.8rem);
+  pointer-events: none;
+}
+
+/* The words stay in the free space beside the body, three lines at most. */
+.kiosk-heard {
+  display: -webkit-box;
+  max-width: min(100%, 13em);
+  overflow: hidden;
+  color: color-mix(in oklab, var(--stage-foreground) 80%, transparent);
+  text-align: right;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.kiosk-voice .voice-control {
+  gap: 0.6em;
+  pointer-events: auto;
+}
+
+.kiosk-voice .voice-language {
+  height: 2.4em;
+  min-width: 3em;
+  font-size: 0.8em;
+}
+
+.kiosk-voice .voice-talk {
+  width: 3.4em;
+  height: 3.4em;
+}
+
+.kiosk-voice .voice-talk svg {
+  width: 1.6em;
+  height: 1.6em;
+}
+
+/* The wake word (kiosk-voice.tsx): always on screen while the kiosk listens,
+   a pill with a live dot and the line that says what listening means. */
+.kiosk-wake {
+  display: grid;
+  justify-items: end;
+  gap: 0.3em;
+  margin-bottom: 0.4em;
+}
+
+.kiosk-wake-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.3em 0.9em;
+  border: 1px solid color-mix(in oklab, var(--stage-foreground) 45%, transparent);
+  border-radius: 999px;
+  font-size: 0.85em;
+}
+
+.kiosk-wake-pill[data-phase="listening"] {
+  border-color: var(--primary);
+}
+
+.kiosk-wake-dot {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kiosk-wake-dot {
+    animation: kiosk-wake-pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes kiosk-wake-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.kiosk-wake-note {
+  max-width: min(100%, 16em);
+  /* As the footer's small print: a promise about the microphone must read easily. */
+  color: var(--muted-foreground);
+  font-size: clamp(0.8rem, 1.15vh, 3rem);
+  line-height: 1.45;
+  text-align: right;
+  text-wrap: pretty;
+}
+
+/* The wake word's models are CC BY 4.0: their credit shows while they listen,
+   as the footer's small print. */
+.kiosk-wake-credit {
+  max-width: min(100%, 16em);
+  /* The footer's small print: the same size and colour, readable from where a visitor stands. */
+  color: var(--muted-foreground);
+  font-size: clamp(0.8rem, 1.15vh, 3rem);
+  line-height: 1.45;
+  text-align: right;
+  text-wrap: pretty;
+}
+
+/* Under the words: which organ the twin now shows, or what to ask for. */
+.kiosk-heard-shows {
+  max-width: min(100%, 15em);
+  color: color-mix(in oklab, var(--stage-foreground) 65%, transparent);
+  font-size: 0.85em;
+  text-align: right;
+}
+
+/* A call for help: where to call, in full contrast and never cut short. It grows
+   upwards from the microphone, so it takes the stage's whole width, over the twin:
+   in a column beside the body, the longest help ran off the top of the screen. */
+.kiosk-urgent {
+  display: grid;
+  gap: 0.5em;
+  justify-self: stretch;
+  padding: 1em 1.1em;
+  border: 1px solid var(--border);
+  border-radius: 1em;
+  background: var(--card);
+  color: var(--stage-foreground);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.kiosk-urgent-note {
+  color: var(--muted-foreground);
+  font-size: 0.75em;
+}
+
+/* The status line names a problem in words, under the button's own label. */
+.kiosk-voice .voice-status {
+  order: -1;
+  max-width: 16em;
+  font-size: 0.8em;
+  white-space: normal;
+}
+
 /* The day strip: midnight to midnight, a tick per beat time. Shapes carry the
    meaning (tall solid tick = now, ring over a hatched band = worth a look). */
 .kiosk-strip {
@@ -4378,12 +4527,18 @@
 /* The attract loop's call, under the turning twin. */
 .kiosk-attract {
   display: grid;
+  transition: opacity 0.4s ease;
   height: 100%;
   align-content: center;
   gap: 0.5em;
   justify-items: center;
   font-size: clamp(0.95rem, 1.5vh, 4rem);
   text-align: center;
+}
+
+/* While voice has the screen, the call steps back: one thing at a time. */
+.kiosk[data-voice="engaged"] .kiosk-attract {
+  opacity: 0;
 }
 
 .kiosk-attract-call {

@@ -210,6 +210,7 @@ const NOT_LEARNING: Readonly<Record<string, string>> = {
     "serves speech to text on loopback, and text to speech only with a voice the person set up; keeps nothing it hears or says and trains nothing",
   "voice:time":
     "times the local speech sidecar on fixed sentences; writes only timings and what was heard of them",
+  "wake-word:fetch": "downloads the pinned public wake word models; reads nothing about a person",
   "synthea:generate": GENERATOR,
   "synthea:s7": GENERATOR,
   "synthea:pin": GENERATOR,

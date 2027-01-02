@@ -82,6 +82,120 @@ the attract loop, so a desk test, a USB button that sends a key, or staff at the
 all work. The light ring on the kiosk's stand will be a third with the same shape, once
 how it talks to the browser is decided.
 
+## Voice
+
+When the speech service runs on the machine (`VOICE_SIDECAR_URL`, see
+[voice.md](voice.md)) and `KIOSK_VOICE=true` is set
+([below](#voice-without-sign-in)), a microphone stands at the foot of the twin (#616,
+`kiosk-voice.tsx`). Hold it, or hold M, speak and let go: the service on the same
+machine writes the words down and the kiosk shows them. A hold ends by itself after 7
+seconds, a second under the longest clip the kiosk's route takes. EN or DE beside it
+picks the language. A named organ turns the twin to it ("show me my heart", "zeig mir mein
+Herz"): a fixed word list in English and German (`kiosk-words.ts`), with no language
+model, so it works with no network. Only whole words count, the first organ named wins,
+and the twin goes back to the beat's own organ at the next press. The kiosk then
+answers in a sentence, shown under the words and read aloud with a voice on the machine
+itself, never one that speaks through a server (`kiosk-answer.ts`): the heart rate
+or blood sugar at a time named, at the beat on screen or over the day, the night's
+sleep, or the organ named. The figures are the day's illustrative readings and the answer says
+so; a time named gets the closest reading, with that reading's own time. The answers are
+fixed rules, with no language model. The local voice set up beside the speech service
+([Piper](voice.md#a-local-voice-of-your-own-optional)) reads them; when it gives no
+sound within 5 seconds, the browser's own voice on the machine does
+(`use-kiosk-player.ts`). Without either the answer is shown only. Speaking keeps a visit
+going like a press does, holding the microphone never moves the day on, and what was said
+and the language picked are dropped on the way back to the attract loop, with any question
+still being written down. The page asks
+once, as it loads, whether voice is ready; without it the microphone is not drawn, so
+start the speech service before the page.
+
+### When someone calls for help
+
+Before any topic or organ is looked for, what was heard goes through the check the chat
+uses ([crisis-check.md](crisis-check.md)). "I think I am having a heart attack" then
+gets where to call, not the heart. The chat leaves signs that need a doctor soon, such as
+chest pain, to its model; the kiosk has none, so it gives those their fixed text too, and
+it knows a few more words of its own (an ambulance, a shouted "heart attack", German for
+a racing heart). The texts are the ones the Longevity Twin apps use in
+Switzerland, in the language picked, with a line to tell the person at the stand.
+When one question names an emergency and another danger, both helps are shown and read, the
+ambulance first. A serious sign named with a danger gets its help too, unless the danger is an
+emergency or an overdose.
+
+The help is read aloud like an answer and stays for two minutes after the last sentence that named
+a danger, or until the next press. That press only closes the help: it does not start the day or move it on. A small line
+under the help says so, in the help's language, and is not read aloud; during the day it stands in
+for "Press anywhere for the next moment."
+
+While the help is up, any other question leaves it there and is not answered. A new danger is
+answered together with the one before, by the chat's rule for earlier help: after "I want to die",
+"I have chest pain" gets the crisis help first and then the serious sign; after violence, or danger
+to someone else, the serious sign comes first. It is then read aloud again, and the two minutes
+start again. Violence stays below one's own crisis, so with a serious sign three helps can stand
+there at once. As the kiosk shows one answer at a time, it also makes sure that a new danger never
+takes the most urgent numbers away. Help for an emergency stays first, and the new danger comes
+below it. Help for an overdose stays as well. It names the ambulance and the crisis lines
+itself, so only violence comes below it; an emergency named after it takes its place. A serious sign after either has the
+same help read again. Nothing of this is kept once the help has gone.
+
+The twin does not turn, and the screen does not repeat the person's words, since others in
+the room can read it. A plain "help" gets the numbers to call too. A list cannot
+catch everything, so someone should always be at the stand.
+
+### Wake word
+
+The kiosk can also listen for a phrase, so nobody needs to touch it: "Hey twin, show me
+my heart" works like a hold of the microphone. It is off until the machine sets
+`KIOSK_WAKE_WORD` (after `bun run wake-word:fetch`); `hey-buddy` is Hey Buddy's own
+"Hey buddy" model, a stand-in until the "Hey twin" model trained for TwinLLM is pinned.
+The phrase is heard in the browser by small models run on the processor
+(`kiosk-wake-word.ts`, `packages/wake-word/`). Before it, the sound lives only in memory
+(the models' rolling two seconds and the last 0.3 seconds), is overwritten as it goes and
+never leaves the browser. Once the phrase is heard, the question is recorded from those
+0.3 seconds (by then the phrase has been heard, so they hold its end or what came after,
+never what came before) until the speaker stops, 7 seconds at most. It goes to the
+speech service on the same machine and is answered as above. The speech service writes it
+to a folder of its own for the length of the request and removes it when the request ends
+(`scripts/voice/speech-sidecar.ts`), and one left by a crash when it next starts;
+nothing is kept or logged. While an answer is read
+aloud the phrase is not taken and nothing is recorded, so the kiosk does not wake itself. Every file comes from this app
+(`/api/wake-word/`), so it needs no network.
+
+While it listens the screen says so, always: "Listening for “Hey twin”" with a live dot,
+and under it that only those words are listened for, nothing is recorded before them
+and nothing is kept. Put up a printed sign at the stand that says the same.
+
+### Voice without sign-in
+
+The ordinary speech routes need a signed-in person, and the kiosk has none. So the kiosk
+has two routes of its own, `POST /api/kiosk/voice/transcribe` and
+`POST /api/kiosk/voice/speak` (`kiosk-speech-handlers.ts`), and sign-in stays as it is
+for everyone else:
+
+- They are off, and answer not found, unless the machine sets `KIOSK_VOICE=true`. Only
+  the kiosk machine does.
+- They answer only this machine: a loopback host, nothing forwarded, and from a browser
+  only the same origin (the checks of `auth-off-request-guard.ts`). A sender chooses
+  the Host header, so this holds only while the server listens on 127.0.0.1. Start
+  the kiosk with `bun run start` (or `bun run dev`), which do; before answering, the
+  routes try the server's own port on each of the machine's network addresses
+  (`kiosk-loopback-check.ts`) and stay off if any answers.
+- A clip must arrive within 5 seconds; a stalled upload is dropped, so it cannot
+  keep the kiosk busy.
+- Speak takes the key of one of the kiosk's fixed answers (`kioskAnswerKeySchema`),
+  never text. The server builds the sentence from the key and the kiosk's own
+  synthetic day, so nobody at the machine can make it say words of their own.
+- A clip is at most 8 seconds of 16 kHz mono and is refused before the speech service
+  if longer. One clip is written down at a time.
+- For the whole machine, at most 12 clips and 30 answers a minute. Past that the route
+  says the kiosk is busy, and the visitor taps instead.
+- Audio and text pass through to the speech service on the same machine; nothing is
+  kept or logged.
+
+Chromium asks once for the microphone; on the kiosk machine
+allow it for the page in advance (the `AudioCaptureAllowedUrls` policy), so no visitor
+sees the question.
+
 ## Running it on the screen
 
 The demo body has to be on the machine first (`bun run anatomy:fetch`, see

@@ -1,3 +1,4 @@
+import type { SpeechLanguage } from "@/infrastructure/speech/contract";
 import { ATLASES, type AtlasId } from "@/packages/anatomy/manifest";
 
 import { kioskFullBodyVessels } from "./kiosk-atlas";
@@ -117,3 +118,42 @@ export const DEMO_BODY_BAKED_BY: Readonly<Record<DemoBake, string>> = {
  */
 export const demoBodyCredit = (bake: DemoBake): string =>
   `Body: ANNY, NAVER LABS Europe / NAVER Corporation; baked by ${DEMO_BODY_BAKED_BY[bake]}. Apache-2.0 code, CC0 shapes derived from MakeHuman. arXiv:2511.03589.`;
+
+/** Beside the microphone before anything is heard (#616). */
+export const KIOSK_VOICE_HINT = "Hold the microphone and speak.";
+
+/**
+ * Small, under the help for someone who may be in danger: how the next person
+ * goes on. Shown in the help's language and never read aloud. A press then
+ * only closes the help (`kioskState`).
+ */
+export const KIOSK_CLOSE_HELP: Readonly<Record<SpeechLanguage, string>> = {
+  en: "If you'd like to ask about something else, press anywhere to close this help.",
+  de: "Wenn Sie etwas anderes fragen möchten, schließen Sie diese Hilfe mit einem Druck auf den Bildschirm.",
+};
+
+/**
+ * What the speech service wrote down, shown until the next question. The
+ * service sometimes puts its own quotation marks round the words; the kiosk
+ * puts one pair.
+ */
+export const kioskHeard = (text: string): string =>
+  `You said: “${text.trim().replace(/^["'“”„]+|["'“”„]+$/g, "")}”`;
+
+/** Where the wake word is: waiting for it, heard and taking the question, writing it down. */
+export type WakePhase = "idle" | "listening" | "writing";
+
+/** The pill, always on screen while the kiosk listens for its wake word (#616). */
+export const kioskWakePill = (phrase: string, phase: WakePhase = "idle"): string =>
+  phase === "listening"
+    ? `Heard “${phrase}”. Listening…`
+    : phase === "writing"
+      ? "Writing down what you said…"
+      : `Listening for “${phrase}”`;
+
+/** Under it: what listening means, the on-screen half of the sign at the stand. */
+export const KIOSK_WAKE_NOTE =
+  "Only those words are listened for. Nothing before them leaves this screen, and nothing is kept.";
+
+/** After the wake word, while the question is spoken. */
+export const KIOSK_WAKE_ASK = "Ask your question, then stop talking.";

@@ -21,7 +21,8 @@ import languageWords from "./safety-list/language-words.json";
  * are left to the chat's instruction, unless the same question or an earlier one
  * needs help: then no model is asked, and the card answers the sign too. It does
  * not beside the help for an overdose or a physical emergency, which already
- * sends for help now (docs/crisis-check.md). Pure.
+ * sends for help now (docs/crisis-check.md). The kiosk has no model to leave them
+ * to, so it asks `seriousSign` itself. Pure.
  */
 
 /**

@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +12,7 @@ import {
   cleanTranscript,
   createSpeechSidecar,
   type SpeechEngines,
+  sweepLeftoverFolders,
 } from "./speech-sidecar";
 
 const workDir = mkdtempSync(join(tmpdir(), "voice-sidecar-test-"));
@@ -189,5 +190,35 @@ describe("speech sidecar", () => {
     expect((await handle(new Request("http://127.0.0.1:8095/v1/models"))).status).toBe(
       404,
     );
+  });
+});
+
+describe("sweepLeftoverFolders", () => {
+  test("removes request folders a stopped sidecar left, with their audio, and nothing else", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "voice-sweep-test-"));
+    try {
+      for (const name of ["speech-a1B2c3", "speech-Zz9Yy8"]) {
+        mkdirSync(join(dir, name));
+        writeFileSync(join(dir, name, "in.wav"), new Uint8Array(64));
+      }
+      mkdirSync(join(dir, "speech-notmine-folder"));
+      mkdirSync(join(dir, "models"));
+      writeFileSync(join(dir, "speech-abcdef"), "a file, not a folder");
+      expect(await sweepLeftoverFolders(dir)).toBe(2);
+      expect(readdirSync(dir).sort()).toEqual([
+        "models",
+        "speech-abcdef",
+        "speech-notmine-folder",
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("a work folder that is missing or empty is fine", async () => {
+    expect(await sweepLeftoverFolders(join(tmpdir(), "voice-sweep-none-xyz"))).toBe(0);
+    const dir = mkdtempSync(join(tmpdir(), "voice-sweep-empty-"));
+    expect(await sweepLeftoverFolders(dir)).toBe(0);
+    rmSync(dir, { recursive: true, force: true });
   });
 });

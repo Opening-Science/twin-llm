@@ -10,6 +10,8 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import type { SpeechLanguage } from "@/infrastructure/speech/contract";
+import { type WakeWordId } from "@/packages/wake-word/manifest";
 import { type KioskDay } from "@/packages/query-tools/kiosk-day";
 import { type DayReading } from "@/packages/query-tools/day-beats";
 import { type MockNight } from "@/packages/query-tools/mock-night";
@@ -19,6 +21,7 @@ import { KioskBeatCard } from "./kiosk-beat";
 import {
   KIOSK_ATTRACT,
   KIOSK_ATTRACT_NOTE,
+  KIOSK_CLOSE_HELP,
   KIOSK_FOOTER,
   KIOSK_NEEDS_WEBGL,
   KIOSK_NEXT,
@@ -28,11 +31,14 @@ import {
   kioskHintText,
 } from "./kiosk-copy";
 import { KioskAnatomyCredit, KioskBodyCredit } from "./kiosk-credits";
-import { beatFocus } from "../day/kiosk/beat-focus";
+import { type BeatFocus, beatFocus } from "../day/kiosk/beat-focus";
 import { kioskHint } from "./kiosk-hint";
-import { ATTRACT, type KioskEvent, kioskSession } from "./kiosk-session";
+import { KIOSK_START_STATE, kioskState, type KioskStateEvent } from "./kiosk-session";
 import { type KioskInput, keyboardTrigger, type KioskTrigger } from "./kiosk-trigger";
 import { NOTHING_SHOWN, type TwinShown } from "./twin-shown";
+import { KioskVoice, useWakeWord } from "./kiosk-voice";
+import { spokenFocus, spokenFocusId } from "./kiosk-words";
+import { type HelpUp, kioskReply } from "./kiosk-answer";
 
 const KioskTwin = dynamic(() => import("./kiosk-twin").then((mod) => mod.KioskTwin), {
   ssr: false,
@@ -58,6 +64,11 @@ const DEFAULT_TRIGGERS: readonly KioskTrigger[] = [keyboardTrigger];
  * attract loop with nothing of the visit kept (`kiosk-session.ts`). The
  * screen draws what the day says and computes nothing.
  *
+ * When voice is set up on the machine, a microphone under the twin takes
+ * spoken questions (`kiosk-voice.tsx`), fresh for each visit. A named organ
+ * turns the twin to it until the next press (`kiosk-words.ts`). While a call
+ * for help has its help on screen, the next press only closes that.
+ *
  * The kiosk is always dark, whatever the machine's setting: the pale body
  * reads against a dark room, and nobody at a kiosk picks a theme.
  */
@@ -66,6 +77,8 @@ export const KioskScreen = ({
   night = null,
   readings = [],
   triggers = DEFAULT_TRIGGERS,
+  voice = false,
+  wakeWord = null,
 }: Readonly<{
   day: KioskDay;
   /** The illustrative night before the day, for the sleep beats' cards. */
@@ -73,6 +86,10 @@ export const KioskScreen = ({
   /** The illustrative readings behind the day, for the beat charts. */
   readings?: readonly DayReading[];
   triggers?: readonly KioskTrigger[];
+  /** Whether the kiosk's own speech routes answer on this machine (docs/kiosk.md). */
+  voice?: boolean;
+  /** The wake word the machine sets (`KIOSK_WAKE_WORD`), or null for none. */
+  wakeWord?: Readonly<{ id: WakeWordId; phrase: string }> | null;
 }>) => {
   const webgl = useWebglAvailable();
   // The probe answers only after hydration; until then neither the twin nor the note shows.
@@ -82,9 +99,10 @@ export const KioskScreen = ({
     () => false,
   );
   const count = day.beats.length;
-  const [session, dispatch] = useReducer(
-    (state: typeof ATTRACT, event: KioskEvent) => kioskSession(state, event, count),
-    ATTRACT,
+  const [{ session, help, closed }, dispatch] = useReducer(
+    (state: typeof KIOSK_START_STATE, event: KioskStateEvent) =>
+      kioskState(state, event, count),
+    KIOSK_START_STATE,
   );
   const press = useCallback(() => dispatch({ type: "press", nowMs: Date.now() }), []);
   // Counts staff resets, so one pressed during the attract loop restarts the tour too.
@@ -99,7 +117,7 @@ export const KioskScreen = ({
   const index = playing ? session.beat : null;
   const beat = index === null ? undefined : day.beats[index];
   // One focus object per beat, so the twin turns only when the beat changes.
-  const focus = useMemo(() => (beat ? beatFocus(beat) : null), [beat]);
+  const dayFocus = useMemo(() => (beat ? beatFocus(beat) : null), [beat]);
 
   useEffect(() => {
     const stops = triggers.map((trigger) => trigger(send));
@@ -120,6 +138,56 @@ export const KioskScreen = ({
   }, [playing]);
   const hint = kioskHint(session, count, nowMs);
 
+  const wake = useWakeWord(wakeWord?.id ?? null, wakeWord?.phrase ?? "", voice);
+  // Voice has the screen (a question, an answer): the attract call steps back.
+  const [voiceEngaged, setVoiceEngaged] = useState(false);
+  const voiceActivity = useCallback(
+    () => dispatch({ type: "voice", nowMs: Date.now() }),
+    [],
+  );
+  const showHelp = useCallback(
+    (language: SpeechLanguage | null) => dispatch({ type: "help", language }),
+    [],
+  );
+  // A new visit for the voice each time the kiosk goes back to the start, so
+  // nothing said or picked there reaches the next person.
+  const [visit, setVisit] = useState({ playing, resets, count: 0 });
+  if (visit.resets !== resets || (visit.playing && !playing)) {
+    setVisit({ playing, resets, count: visit.count + 1 });
+  } else if (visit.playing !== playing) {
+    setVisit({ ...visit, playing });
+  }
+
+  // A spoken organ holds the twin until the beat changes or the visit ends.
+  // `turn` counts questions, so asking for the same organ again turns back to it.
+  const [spoken, setSpoken] = useState<Readonly<{
+    focus: BeatFocus;
+    beat: number | null;
+    visit: number;
+    turn: number;
+  }> | null>(null);
+  const onHeard = useCallback(
+    (text: string) => {
+      const id = spokenFocusId(text);
+      if (id === null) return;
+      setSpoken((last) => {
+        const turn = (last?.turn ?? 0) + 1;
+        return { focus: spokenFocus(id, turn), beat: index, visit: visit.count, turn };
+      });
+    },
+    [index, visit.count],
+  );
+  const beatTime = beat?.time ?? null;
+  const answerFor = useCallback(
+    (text: string, language: SpeechLanguage, up: HelpUp | null) =>
+      kioskReply(text, language, { readings, night, beatTime }, up),
+    [readings, night, beatTime],
+  );
+  const focus =
+    spoken !== null && spoken.visit === visit.count && spoken.beat === index
+      ? spoken.focus
+      : dayFocus;
+
   // Back in the attract loop (or reset by staff), focus leaves whatever the
   // last visitor reached.
   useEffect(() => {
@@ -131,7 +199,11 @@ export const KioskScreen = ({
   const [shown, setShown] = useState<TwinShown>(NOTHING_SHOWN);
 
   return (
-    <div className="kiosk dark" data-phase={session.phase}>
+    <div
+      className="kiosk dark"
+      data-phase={session.phase}
+      data-voice={voiceEngaged ? "engaged" : undefined}
+    >
       <header className="kiosk-head">
         <h1 className="kiosk-title">{KIOSK_TITLE}</h1>
         <p className="kiosk-subtitle">{KIOSK_SUBTITLE}</p>
@@ -145,6 +217,20 @@ export const KioskScreen = ({
         ) : hydrated ? (
           <p className="kiosk-twin-note">{KIOSK_NEEDS_WEBGL}</p>
         ) : null}
+        {/* After hydration: the microphone starts in the browser's own language. */}
+        {voice && hydrated ? (
+          <KioskVoice
+            key={visit.count}
+            moment={index}
+            onActivity={voiceActivity}
+            onHeard={onHeard}
+            answerFor={answerFor}
+            wakeWord={wake}
+            onEngaged={setVoiceEngaged}
+            onHelp={showHelp}
+            helpClosed={closed}
+          />
+        ) : null}
       </div>
       <div className="kiosk-panel">
         {index !== null && focus ? (
@@ -155,7 +241,8 @@ export const KioskScreen = ({
             night={night}
             readings={readings}
             hint={
-              hint ? (
+              // While help is up a press closes it, and the line under the help says so.
+              hint && help === null ? (
                 <p className="kiosk-hint" data-kind={hint.kind}>
                   {kioskHintText(hint)}
                 </p>
@@ -163,7 +250,7 @@ export const KioskScreen = ({
             }
           />
         ) : (
-          <div className="kiosk-attract">
+          <div className="kiosk-attract" aria-hidden={voiceEngaged || undefined}>
             <p className="kiosk-attract-call">{KIOSK_ATTRACT}</p>
             <p className="kiosk-attract-note">{KIOSK_ATTRACT_NOTE}</p>
           </div>
@@ -173,11 +260,14 @@ export const KioskScreen = ({
         <KioskAnatomyCredit shown={shown} />
         <p>{KIOSK_FOOTER}</p>
       </footer>
-      {/* The whole screen is the one control: a press starts the day or goes on. */}
+      {/* The whole screen is the one control: a press starts the day or goes on, or closes the help. */}
       <button
         type="button"
         className="kiosk-press"
-        aria-label={playing ? KIOSK_NEXT : KIOSK_START}
+        aria-label={
+          help !== null ? KIOSK_CLOSE_HELP[help] : playing ? KIOSK_NEXT : KIOSK_START
+        }
+        lang={help ?? undefined}
         onClick={press}
         // A long press on a touch panel opens no menu; the kiosk has nothing to offer there.
         onContextMenu={(event) => event.preventDefault()}

@@ -73,7 +73,7 @@ import { ImageViewer } from "./image-viewer";
 import { enlargeLabel, openViewer, type ViewerState } from "./image-viewer-model";
 import { promptHint } from "./prompt-hint";
 import { PushToTalk } from "./push-to-talk";
-import { heardLine, type VoiceHeard } from "./push-to-talk-model";
+import { heardLine, transcribeRecording, type VoiceHeard } from "./push-to-talk-model";
 import {
   IMPORT_FILE,
   matchSources,
@@ -601,6 +601,7 @@ export const PromptBar = ({
       language={voice.language}
       disabled={sending || streaming}
       onLanguage={voice.setLanguage}
+      transcribe={transcribeRecording}
       onHeard={sendSpoken}
       onListen={voice.player.stop}
     />

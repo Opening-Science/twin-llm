@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
@@ -57,6 +57,28 @@ export const cleanTranscript = (raw: string): string =>
     .replace(/\[[^\]]*\]|\([^)]*\)/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+
+/** Each request's folder in the work folder: `speech-` and what `mkdtemp` adds. */
+const REQUEST_FOLDER = /^speech-[A-Za-z0-9]{6}$/;
+
+/**
+ * Removes request folders left in the work folder by a sidecar that was
+ * stopped in the middle of a request, so no audio outlives a crash. Run at
+ * start, before the first request. Only folders named as `inFolder` names
+ * them are touched. Returns how many were removed.
+ */
+export const sweepLeftoverFolders = async (workDir: string): Promise<number> => {
+  const entries = await readdir(workDir, { withFileTypes: true }).catch(() => []);
+  const leftover = entries.filter(
+    (entry) => entry.isDirectory() && REQUEST_FOLDER.test(entry.name),
+  );
+  await Promise.all(
+    leftover.map((entry) =>
+      rm(join(workDir, entry.name), { recursive: true, force: true }),
+    ),
+  );
+  return leftover.length;
+};
 
 const inFolder = async <T>(
   workDir: string,

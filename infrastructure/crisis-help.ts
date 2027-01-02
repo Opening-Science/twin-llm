@@ -211,6 +211,16 @@ export const helpSentence = (help: Help): string =>
 export const helpReadAloud = (help: Help): string =>
   helpSentence({ ...help, language: helpCardLanguage(help) });
 
+/**
+ * The help as sentences that name their own numbers, for a screen that reads
+ * it aloud (the kiosk): the apps' texts for Switzerland. `serious` is a sign
+ * that needs a doctor soon.
+ */
+export const spokenHelp = (kind: HelpKind | "serious", language: HelpLanguage): string =>
+  kind === "unchecked"
+    ? LABELS[language].hiddenAnswer
+    : texts[kind][language].switzerland;
+
 const EVERY_HELP: readonly Help[] = HELP_LANGUAGES.flatMap((language) => [
   ...(Object.keys(NUMBERS) as HelpKind[]).map((kind) => ({ kind, language })),
   ...(["emergency", "overdose"] as const).flatMap((kind) =>

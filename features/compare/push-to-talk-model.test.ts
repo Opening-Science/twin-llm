@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  isHoldKey,
   defaultVoiceLanguage,
   firstWordsLine,
   heardLine,
@@ -106,5 +107,27 @@ describe("push to talk", () => {
     hold.cancel();
     await new Promise((resolve) => setTimeout(resolve, 40));
     expect(log).toEqual(["cancelled"]);
+  });
+
+  test("the hold key: that key in either case, no modifier, never in a field", () => {
+    const key = (over: Partial<Parameters<typeof isHoldKey>[0]>) => ({
+      key: "m",
+      altKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      target: { tagName: "BODY" },
+      ...over,
+    });
+    expect(isHoldKey(key({}), "m")).toBe(true);
+    expect(isHoldKey(key({ key: "M" }), "m")).toBe(true);
+    expect(isHoldKey(key({ key: "n" }), "m")).toBe(false);
+    expect(isHoldKey(key({ metaKey: true }), "m")).toBe(false);
+    expect(isHoldKey(key({ ctrlKey: true }), "m")).toBe(false);
+    expect(isHoldKey(key({ target: { tagName: "INPUT" } }), "m")).toBe(false);
+    expect(isHoldKey(key({ target: { tagName: "TEXTAREA" } }), "m")).toBe(false);
+    expect(
+      isHoldKey(key({ target: { tagName: "DIV", isContentEditable: true } }), "m"),
+    ).toBe(false);
+    expect(isHoldKey(key({ target: null }), "m")).toBe(true);
   });
 });

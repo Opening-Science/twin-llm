@@ -11,21 +11,21 @@ import { startRecording } from "@/infrastructure/speech/recorder";
 
 import {
   type Hold,
+  isHoldKey,
   MICROPHONE_LINES,
   pushToTalkLabel,
   type PushToTalkPhase,
   startHold,
-  transcribeRecording,
-  type VoiceHeard,
 } from "./push-to-talk-model";
 
 /**
  * Push to talk on the prompt bar (#616): hold the microphone button, or hold
- * Space or Enter on it, speak, let go. The recording goes to this app's
- * `/api/voice/transcribe` and on to the speech sidecar on this machine; the
+ * Space or Enter on it, speak, let go. The recording goes through `transcribe`
+ * (a route of this app) and on to the speech sidecar on this machine; the
  * text comes back and is sent like a typed prompt. Beside it the language the
  * sidecar listens and speaks in, English or German. Shown only when voice is
- * set up.
+ * set up. With `holdKey` that key held anywhere on the page works the button
+ * too (the kiosk's M, for a desk test or a USB button).
  */
 
 const MicIcon = () => (
@@ -45,39 +45,57 @@ const MicIcon = () => (
   </svg>
 );
 
-export const PushToTalk = ({
+export const PushToTalk = <Heard,>({
   language,
   disabled,
+  transcribe,
+  limitMs,
   onLanguage,
   onHeard,
   onListen,
+  holdKey,
 }: Readonly<{
   language: SpeechLanguage;
   disabled: boolean;
   onLanguage: (next: SpeechLanguage) => void;
-  onHeard: (heard: VoiceHeard) => void;
+  /** Turns the recording into text: the chat's route, or the kiosk's own. */
+  transcribe: (
+    wav: Uint8Array,
+    language: SpeechLanguage,
+  ) => Promise<
+    Readonly<{ ok: true; heard: Heard }> | Readonly<{ ok: false; message: string }>
+  >;
+  /** The longest hold, where it is shorter than the sidecar's own limit. */
+  limitMs?: number;
+  onHeard: (heard: Heard) => void;
   /** Called as the microphone opens, so nothing the app is saying gets recorded. */
   onListen?: () => void;
+  /** A key that, held anywhere on the page, holds the button. */
+  holdKey?: string;
 }>) => {
   const [phase, setPhase] = useState<PushToTalkPhase>("idle");
   const [problem, setProblem] = useState<string | null>(null);
   const recording = useRef<Hold | null>(null);
 
-  // Leaving mid-hold lets go of the microphone.
-  useEffect(
-    () => () => {
+  // Leaving mid-hold lets go of the microphone, and a recording still being
+  // written down is dropped: whoever spoke is gone (on the kiosk, the next
+  // visitor would hear their answer).
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
       recording.current?.cancel();
       recording.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const begin = () => {
     if (disabled || recording.current !== null || phase === "writing") return;
     onListen?.();
     setProblem(null);
     setPhase("listening");
-    recording.current = startHold(startRecording, () => void finish());
+    recording.current = startHold(startRecording, () => void finish(), limitMs);
   };
 
   const finish = async () => {
@@ -91,18 +109,49 @@ export const PushToTalk = ({
       setProblem(MICROPHONE_LINES[started]);
       return;
     }
+    if (gone.current) {
+      started.cancel();
+      return;
+    }
     const wav = await started.stop();
+    if (gone.current) return;
     if (wav === null) {
       setPhase("idle");
       setProblem(SPEECH_FAILURE_MESSAGES.SPEECH_NOTHING_HEARD);
       return;
     }
     setPhase("writing");
-    const result = await transcribeRecording(wav, language);
+    const result = await transcribe(wav, language);
+    if (gone.current) return;
     setPhase("idle");
     if (result.ok) onHeard(result.heard);
     else setProblem(result.message);
   };
+
+  // The hold key reads the latest begin and finish, so the listener is added once.
+  const latest = useRef({ begin, finish });
+  useEffect(() => {
+    latest.current = { begin, finish };
+  });
+  useEffect(() => {
+    if (holdKey === undefined) return;
+    const down = (event: globalThis.KeyboardEvent) => {
+      if (!isHoldKey(event, holdKey)) return;
+      event.preventDefault();
+      if (!event.repeat) latest.current.begin();
+    };
+    const up = (event: globalThis.KeyboardEvent) => {
+      if (!isHoldKey(event, holdKey)) return;
+      event.preventDefault();
+      void latest.current.finish();
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
+  }, [holdKey]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== " " && event.key !== "Enter") return;

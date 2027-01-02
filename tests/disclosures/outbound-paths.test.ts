@@ -174,6 +174,10 @@ const OUTBOUND: Readonly<Record<string, Entry>> = {
     exempt: "the speech sidecar, refused unless its address is loopback",
   },
   "infrastructure/speech/fake-speech-sidecar.ts": { exempt: "a test double on loopback" },
+  "features/digital-twin/kiosk/kiosk-loopback-check.ts": {
+    exempt:
+      "opens a connection to this server's own port on this machine's addresses, sends nothing, and closes it",
+  },
   "packages/vitronic/base-url.ts": {
     exempt:
       "the BodyLoop scanner on the local network: the request carries the pairing token and ids, the scan comes in. Not in the design's table (privacy-design 2.5)",
@@ -232,6 +236,8 @@ const SCRIPTS: Readonly<Record<string, string>> = {
   "scripts/local-https-gateway.mjs": "a TLS gateway on loopback in front of the app",
   "scripts/voice/serve.ts":
     "the speech sidecar on loopback; whisper.cpp, and a local voice only if the person set one up, run on this machine",
+  "scripts/wake-word/fetch.ts":
+    "downloads the kiosk's pinned wake word models from Hugging Face, checked against their SHA-256; nothing about a person",
   "scripts/voice/round-trip.ts":
     "times the speech sidecar on loopback with fixed sentences; refuses any other address",
   "scripts/oura-oauth-proxy.mjs": "a redirect proxy on localhost for the OAuth return",
