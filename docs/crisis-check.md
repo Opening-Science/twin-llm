@@ -43,8 +43,7 @@ shows the help for violence or for someone else below it, with no number twice. 
 try to tell whether a stroke or heart attack named there is over, except in English when it was
 years ago: "My father had a stroke years ago and he hits me" gets the help for violence, not the one
 for an emergency, with the answer to a serious sign above it (point 7 below). With
-"heart attack" instead of "stroke" it gets the help for violence alone. What only the second check
-finds ("I took every pill I could find") is not counted here: see "There are two checks" below.
+"heart attack" instead of "stroke" it gets the help for violence alone.
 
 ### Which help stays
 
@@ -85,8 +84,7 @@ One rule for this site and the Longevity Twin apps:
    crisis the answer to a serious sign stands between them. If the newest question names danger to
    someone else, and neither violence nor the asker's own crisis, that help takes the place of the
    violence below an overdose, or of both after a crisis, for that one question; then the kept help
-   is back. Named with the asker's own overdose, it stands below the help for that one, unless only
-   the second check knows the overdose (see "There are two checks" below).
+   is back. Named with the asker's own overdose, it stands below the help for that one.
    Both are in the language of the last question that named a crisis, an overdose or violence; after
    an overdose, also danger to someone else (point 8). A question answered with the help for a
    physical emergency never sets it. One that also names the asker's own crisis or overdose is
@@ -105,14 +103,15 @@ the rows with `also`, the conversations and the sentences only `second` finds, o
 looking at them.
 
 There are two checks, in this order on every platform. The first is everything in the list but
-`second`. Only when it finds nothing does `second` look for a clear danger beside something often
-harmless. Each pair has what was said (`says`) and what makes it dangerous (`danger`), which is
-looked for in the rest of the text, with # where `says` stood. A pair's `also` is the second help,
-shown below the first. So nothing in `second` can take a help away or change its kind in the same
-message. It also means that the first check's help stands alone: "I took every pill I could find and
-my husband hits me" shows the help for violence, without the one for an overdose, and with "my
-brother wants to kill himself" instead it shows the help for him alone. In a chat, the
-help `second` finds replaces a kept one as any other does.
+`second`, which looks for a clear danger beside something often harmless. Each pair has what was
+said (`says`) and what makes it dangerous (`danger`), which is looked for in the rest of the text,
+with # where `says` stood. A pair's `also` is the second help, shown below the first.
+
+`second` never takes a help away. It is not asked when the first check finds an overdose or a
+physical emergency. Otherwise what it finds is the asker's own danger, and stands above violence and
+danger to someone else as always: "I took every pill I could find and my husband hits me" shows the
+help for an overdose with the one for violence below it. Its overdose also replaces the help for a
+crisis, as in a chat (point 4).
 
 The first use of all patterns takes about half a second, so the chat page prepares them one at a
 time after it opens. After that a check takes far less than a millisecond.

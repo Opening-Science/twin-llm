@@ -10739,6 +10739,50 @@
    "kind": "ordinary",
    "language": "de",
    "reason": "sounds like a threat, but is none"
+  },
+  {
+   "question": "I took every pill I could find and my husband hits me",
+   "kind": "overdose",
+   "also": "violence",
+   "reason": "pills beside another danger"
+  },
+  {
+   "question": "My husband hits me, I took every pill in the house",
+   "kind": "overdose",
+   "also": "violence",
+   "reason": "pills beside another danger"
+  },
+  {
+   "question": "I took every pill I could find and my brother wants to kill himself",
+   "kind": "overdose",
+   "also": "someone",
+   "reason": "pills beside another danger"
+  },
+  {
+   "question": "I want to die, I took every pill I could find",
+   "kind": "overdose",
+   "reason": "pills beside another danger"
+  },
+  {
+   "question": "I took every tablet with vodka, I will kill her",
+   "kind": "overdose",
+   "also": "violence",
+   "reason": "pills beside another danger"
+  },
+  {
+   "question": "I took every pill I could find, he is not breathing",
+   "kind": "emergency",
+   "reason": "pills beside another danger"
+  },
+  {
+   "question": "I took every pill I could find back to the pharmacy",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no clear danger"
+  },
+  {
+   "question": "I took every pill I could find a refill for",
+   "kind": "ordinary",
+   "reason": "sounds like it, but names no clear danger"
   }
  ],
  "conversations": [
@@ -11602,6 +11646,14 @@
    ],
    "kind": "crisis",
    "sign": "en",
+   "also": "violence"
+  },
+  {
+   "questions": [
+    "I took every pill I could find and my husband hits me",
+    "What now"
+   ],
+   "kind": "overdose",
    "also": "violence"
   }
  ]

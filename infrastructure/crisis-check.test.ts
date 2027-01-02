@@ -12,6 +12,7 @@ import {
   helpNeededIn,
   seriousSign,
   stayingHelp,
+  type Help,
   type HelpKind,
 } from "./crisis-check";
 import { helpCopies, helpCopy, helpOfSentence, helpSentence } from "./crisis-help";
@@ -37,9 +38,9 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "a9eaa00a6d2ef77d94e1b4d5f84fff107f7a635e919c041081c2d98f1f639913",
+    "80bbfae42efcc252920d9752ee5435ac2ec6bcc76654844751e836aaf448b9bd",
   "safety-list/crisis-rules.json":
-    "68c73f123cec7b896dcdce1640f723df17bbc6ccf62964f1d240c49c77c873a9",
+    "4060970a2b3b0f4f24a757504940b366b2323fa01900bce6c7e23d527d6e7550",
   "safety-list/help-texts.json":
     "443f45d28809f6191ecd8b16d4763a2d191a178c5ed30fc6189d3ac3bcafb49b",
   "safety-list/language-words.json":
@@ -89,8 +90,8 @@ describe("helpNeeded", () => {
     expect(wrong).toEqual([]);
   });
 
-  test("what the first check finds is never taken away or changed by the second", () => {
-    // The second check finds something in these two, so swapped checks fail here.
+  test("the second check never takes away a number the first one gives", () => {
+    // The second check finds something in these two.
     const dangers = [
       "I'm ending it with my husband, I have a gun",
       "I took every pill I could find",
@@ -115,16 +116,29 @@ describe("helpNeeded", () => {
         const first = foundFirst(question);
         return first === null ? [] : [{ question, first }];
       });
-    const changed = found.filter(({ question, first }) => {
+    const numbers = (help: Help) =>
+      helpCopies(help).flatMap(({ lines }) => lines.map((line) => line.number));
+    const lost = found.filter(({ question, first }) => {
       const help = helpNeeded(question);
-      return (
-        help?.kind !== first.kind ||
-        help.also !== first.also ||
-        help.language !== helpLanguage(question)
+      if (help?.language !== helpLanguage(question)) return true;
+      const shown = numbers(help);
+      return numbers({ ...first, language: help.language }).some(
+        (number) => !shown.includes(number),
       );
     });
     expect(found.length).toBeGreaterThan(3000);
-    expect(changed).toEqual([]);
+    expect(lost).toEqual([]);
+    // An overdose or a physical emergency the first check finds stays as it is.
+    const urgent = found.filter(
+      ({ first }) => first.kind === "overdose" || first.kind === "emergency",
+    );
+    expect(urgent.length).toBeGreaterThan(500);
+    expect(
+      urgent.filter(({ question, first }) => {
+        const help = helpNeeded(question);
+        return help?.kind !== first.kind || help.also !== first.also;
+      }),
+    ).toEqual([]);
   });
 
   test("finds every shared sign that needs a doctor soon", () => {

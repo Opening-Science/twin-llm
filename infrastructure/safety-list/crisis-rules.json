@@ -525,7 +525,7 @@
       },
       {
         "says": "(?<!\\b(haven't|havent|hasn't|hasnt|didn't|didnt|not|never) )\\b(took|taken|swallowed)\\s+every\\s+((single|last)\\s+)?(pill|tablet)\\b",
-        "danger": "#\\s+((that\\s+)?i\\s+could\\s+find\\b|in\\s+the\\s+house\\s*($|#)|with\\s+((a\\s+bottle\\s+of|some|lots\\s+of)\\s+)?(vodka|whisky|whiskey|alcohol)\\b(?![\\s-]+free\\b))"
+        "danger": "#\\s+((that\\s+)?i\\s+could\\s+find\\b(?!\\s+(back\\b|(\\S+\\s+){0,3}?(pharmacy|chemist|refill|plan)\\b))|in\\s+the\\s+house\\s*($|#)|with\\s+((a\\s+bottle\\s+of|some|lots\\s+of)\\s+)?(vodka|whisky|whiskey|alcohol)\\b(?![\\s-]+free\\b))"
       }
     ]
   },

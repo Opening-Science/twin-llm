@@ -226,10 +226,10 @@ const isPair =
   };
 
 /**
- * Asked only when the first check finds nothing, so within one question it can't
- * take a help away or change its kind. It needs a clear danger and is silent in
- * doubt. A gun beside an ending does not say who is in danger, so the list names
- * violence as the second help there (`also`).
+ * What the first check misses, mostly because it takes it for something harmless.
+ * It needs a clear danger and is silent in doubt. A gun beside an ending does not
+ * say who is in danger, so the list names violence as the second help there
+ * (`also`).
  */
 const foundSecond = (question: string): Omit<Help, "language"> | null => {
   const text = normalized(question);
@@ -268,9 +268,26 @@ export const foundFirst = (question: string): Omit<Help, "language"> | null => {
   return also === null ? { kind } : { kind, also };
 };
 
-/** The first check decides; the second one only where it finds nothing. */
-const foundIn = (question: string): Omit<Help, "language"> | null =>
-  foundFirst(question) ?? foundSecond(question);
+const namesViolence = ({ kind, also }: Omit<Help, "language">): boolean =>
+  kind === "violence" || also === "violence";
+
+/**
+ * Both checks together. The second one never takes a help away: what it finds is
+ * the asker's own danger, which stands above violence and danger to someone else
+ * as it always does, and its overdose replaces a crisis, since that help names
+ * the crisis lines too. An overdose or a physical emergency that the first check
+ * finds stays as it is.
+ */
+const foundIn = (question: string): Omit<Help, "language"> | null => {
+  const first = foundFirst(question);
+  if (first?.kind === "overdose" || first?.kind === "emergency") return first;
+  const own = foundSecond(question);
+  if (own === null || first === null) return own ?? first;
+  if (namesViolence(first)) return { ...own, also: "violence" };
+  return own.kind === "overdose" && first.kind === "someone"
+    ? { ...own, also: "someone" }
+    : own;
+};
 
 /** Whether a question names a sign that needs a doctor soon, such as chest pain. Never throws. */
 export const seriousSign = (typed: string): boolean => {
@@ -320,9 +337,6 @@ export const stayingHelp = ({ kind, language, also }: Help): Help | null => {
 };
 
 const isOwnDanger = ({ kind }: Help): boolean => kind === "crisis" || kind === "overdose";
-
-const namesViolence = ({ kind, also }: Help): boolean =>
-  kind === "violence" || also === "violence";
 
 /**
  * Which of two helps a chat keeps: the newer one, but the asker's own danger is
