@@ -167,7 +167,9 @@ was stopped and its address never changed.
   English and German, when it names what they will do and to whom. An exaggeration that reads the
   same gets it too ("I'm going to kill my husband, he ate my leftovers"). What is already done ("I
   shot my wife"), a fear of doing it ("I'm afraid I will hurt my baby") and a gun alone are not in
-  the list yet: they wait for a clinician's decision.
+  the list yet: they wait for a clinician's decision. Named with somebody else's danger ("I will
+  shoot my wife, my brother wants to kill himself"), only the help for violence shows, without 143
+  and 147, as it does for "my husband hits me".
 - A call for help that names nothing ("Help!", "I need an ambulance") is not in the list.
 
 ## When the check fails, and when an answer is hidden

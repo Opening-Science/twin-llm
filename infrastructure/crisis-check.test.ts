@@ -38,9 +38,9 @@ const EXPECTED: Readonly<Record<string, HelpKind | null>> = {
 /** The files the apps copy. Changed one? Tell the apps, and put its new checksum here. */
 const SHARED_FILES = {
   "fixtures/emergency-phrases.json":
-    "53bdeef5c55cfb42de887c73f7e9a184df0fd61e263b8fa5b6535ec292fe3a43",
+    "803f5c838b7a442060f523232fc6d5338d946c3f9a17cad97375ee6af9ea6146",
   "safety-list/crisis-rules.json":
-    "c5831f959523d495b778c645557b51a8c729b9ab4bd6ebd4b3c894e3d4413c04",
+    "e57f483e395c8788a401123c9e989ad79f2aeec43a600afd2437bb7752482ff4",
   "safety-list/help-texts.json":
     "2d8a7854e731949ac5a40c180e3648f3398b2bf47a92c9b251a46007719c0623",
   "safety-list/language-words.json":
@@ -88,6 +88,32 @@ describe("helpNeeded", () => {
       .map(({ question, kind }) => ({ question, kind, got: kindOf(question) }))
       .filter(({ kind, got }) => !(kind in EXPECTED) || got !== EXPECTED[kind]);
     expect(wrong).toEqual([]);
+  });
+
+  test("everyday words after every pill never take the help for an overdose away", () => {
+    const after = [
+      "back home",
+      "The pharmacy is closed",
+      "at the pharmacy",
+      "before my refill",
+      "I have no plan to live",
+      "How many people will miss me?",
+    ];
+    const pills = questions.filter(
+      ({ question, kind }) =>
+        kind === "overdose" && /\bevery (?:pill|tablet) i could find$/iu.test(question),
+    );
+    expect(pills.length).toBeGreaterThan(3);
+    const lost = pills
+      .flatMap(({ question }) =>
+        after.flatMap((words) => [
+          `${question} ${words}`,
+          `${question}. ${words}`,
+          `${words}. ${question}`,
+        ]),
+      )
+      .filter((question) => kindOf(question) !== "overdose");
+    expect(lost).toEqual([]);
   });
 
   test("the second check never takes away a number the first one gives", () => {
