@@ -53,6 +53,28 @@ describe("spokenUnits", () => {
     );
   });
 
+  test("German beats take the case of the word before them", () => {
+    const said = (text: string) => spokenUnits(text, "de");
+    for (const before of [
+      "Dein Puls lag bei 58",
+      "Bei rund 58",
+      "mit durchschnittlich nur 58,5",
+      "ein Mittel von 58",
+      "zwischen 58 und 64",
+      "von 58 bis 64",
+      "im Vergleich zu 58",
+    ]) {
+      expect(said(`${before} bpm`)).toBe(`${before} Schlägen pro Minute`);
+    }
+    for (const before of ["Im Schnitt 58", "stieg auf 90", "sank um 5", "bis zu 120"]) {
+      expect(said(`${before} bpm`)).toBe(`${before} Schläge pro Minute`);
+    }
+    expect(said("fiel von 72 bpm auf 58 bpm, bei 1 bpm")).toBe(
+      "fiel von 72 Schlägen pro Minute auf 58 Schläge pro Minute, bei 1 Schlag pro Minute",
+    );
+    expect(said("bei 58–64 bpm")).toBe("bei 58 bis 64 Schlägen pro Minute");
+  });
+
   test("an English clock time is said as one", () => {
     expect(spokenUnits("Lowest at 03:00, 12:30 and 00:15, up before 06:05.", "en")).toBe(
       "Lowest at 3 AM, 12:30 PM and 12:15 AM, up before 6:05 AM.",

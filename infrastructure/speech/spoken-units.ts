@@ -11,8 +11,16 @@ import type { SpeechLanguage } from "./contract";
 
 type Words = Readonly<{ en: string; de: string }>;
 
-/** `one` is the singular, for exactly 1, where it differs. */
-type Unit = Readonly<{ pattern: string; many: Words; one?: Words }>;
+/**
+ * `one` is the singular, for exactly 1, where it differs. `afterDative` is the
+ * German plural after "bei", "mit" or "von", where it differs.
+ */
+type Unit = Readonly<{
+  pattern: string;
+  many: Words;
+  one?: Words;
+  afterDative?: string;
+}>;
 
 /** Longest first, so "mmol/L" is matched before "mm" could be. */
 const UNITS: readonly Unit[] = [
@@ -40,6 +48,7 @@ const UNITS: readonly Unit[] = [
     pattern: "bpm",
     many: { en: "beats per minute", de: "Schläge pro Minute" },
     one: { en: "beat per minute", de: "Schlag pro Minute" },
+    afterDative: "Schlägen pro Minute",
   },
   {
     pattern: "°C",
@@ -81,6 +90,16 @@ const UNITS: readonly Unit[] = [
 
 const NUMBER = "\\d+(?:[.,]\\d+)?";
 
+/**
+ * What asks for the German dative before a number: "bei 58", "mit rund 58",
+ * "zwischen 58 und 64". Not "auf", "über", "unter" or "bis zu", which take
+ * either case.
+ */
+const DATIVE_BEFORE = new RegExp(
+  `(?<![\\p{L}])(?:bei|mit|von|zwischen|(?<!bis\\s)zu)\\s(?:(?:nur|etwa|rund|ungefähr|circa|ca\\.|knapp|durchschnittlich|maximal|höchstens|mindestens)\\s){0,2}(?:${NUMBER}\\s(?:bis|und)\\s)?$`,
+  "iu",
+);
+
 const withUnits = (text: string, language: SpeechLanguage): string =>
   UNITS.reduce(
     (spoken, unit) =>
@@ -90,8 +109,14 @@ const withUnits = (text: string, language: SpeechLanguage): string =>
           `(${NUMBER})\\s?${unit.pattern}${/[A-Za-z]$/.test(unit.pattern) ? "(?![A-Za-z])" : ""}`,
           "g",
         ),
-        (_match, number: string) =>
-          `${number} ${(number === "1" ? (unit.one ?? unit.many) : unit.many)[language]}`,
+        (_match, number: string, at: number, all: string) => {
+          if (number === "1") return `1 ${(unit.one ?? unit.many)[language]}`;
+          const isDative =
+            language === "de" &&
+            unit.afterDative !== undefined &&
+            DATIVE_BEFORE.test(all.slice(0, at));
+          return `${number} ${isDative ? unit.afterDative : unit.many[language]}`;
+        },
       ),
     text,
   );
