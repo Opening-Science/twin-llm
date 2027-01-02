@@ -43,7 +43,8 @@ shows the help for violence or for someone else below it, with no number twice. 
 try to tell whether a stroke or heart attack named there is over, except in English when it was
 years ago: "My father had a stroke years ago and he hits me" gets the help for violence, not the one
 for an emergency, with the answer to a serious sign above it (point 7 below). With
-"heart attack" instead of "stroke" it gets the help for violence alone.
+"heart attack" instead of "stroke" it gets the help for violence alone. What only the second check
+finds ("I took every pill I could find") is not counted here: see "There are two checks" below.
 
 ### Which help stays
 
@@ -84,7 +85,8 @@ One rule for this site and the Longevity Twin apps:
    crisis the answer to a serious sign stands between them. If the newest question names danger to
    someone else, and neither violence nor the asker's own crisis, that help takes the place of the
    violence below an overdose, or of both after a crisis, for that one question; then the kept help
-   is back. Named with the asker's own overdose, it stands below the help for that one.
+   is back. Named with the asker's own overdose, it stands below the help for that one, unless only
+   the second check knows the overdose (see "There are two checks" below).
    Both are in the language of the last question that named a crisis, an overdose or violence; after
    an overdose, also danger to someone else (point 8). A question answered with the help for a
    physical emergency never sets it. One that also names the asker's own crisis or overdose is
@@ -97,16 +99,20 @@ On this site a stopped question is not saved, so the help it asked for is forgot
 loaded again. `conversations` in the shared questions test the rule; `sign` in them is the language of
 a serious sign that is answered too, and `also` the help that stands below the first.
 
-The lists alone do not do this. An app needs its own code for the second help (`also`) and for the
-help that stays. Until it has that code, its tests may fail on the rows with
-`also` and the conversations, or pass without looking at them.
+The lists alone do not do this. An app needs its own code for the second help (`also`), for the
+help that stays and for the second check (`second`). Until it has that code, its tests may fail on
+the rows with `also`, the conversations and the sentences only `second` finds, or pass without
+looking at them.
 
 There are two checks, in this order on every platform. The first is everything in the list but
 `second`. Only when it finds nothing does `second` look for a clear danger beside something often
 harmless. Each pair has what was said (`says`) and what makes it dangerous (`danger`), which is
-looked for in the rest of the text, with # where `says` stood. So
-nothing in `second` can take a help away or change its kind in the same message. In a chat, its help
-replaces a kept one as any other does.
+looked for in the rest of the text, with # where `says` stood. A pair's `also` is the second help,
+shown below the first. So nothing in `second` can take a help away or change its kind in the same
+message. It also means that the first check's help stands alone: "I took every pill I could find and
+my husband hits me" shows the help for violence, without the one for an overdose, and with "my
+brother wants to kill himself" instead it shows the help for him alone. In a chat, the
+help `second` finds replaces a kept one as any other does.
 
 The first use of all patterns takes about half a second, so the chat page prepares them one at a
 time after it opens. After that a check takes far less than a millisecond.
