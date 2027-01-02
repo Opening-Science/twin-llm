@@ -52,18 +52,19 @@ red-window thresholds, but Robin may want to change them too.
 
 Body sentences, one per beat:
 
-| Beat                  | Sentence                                                                                                                                                       |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Heart rate up         | The heart beats faster to move more blood to working muscles.                                                                                                  |
-| Heart rate down       | The heart slows as the body settles.                                                                                                                           |
-| Heart rate steady     | The heart keeps a steady pace.                                                                                                                                 |
-| Glucose up            | Sugar from food passes into the blood.                                                                                                                         |
-| Glucose down          | Muscle and liver take sugar out of the blood.                                                                                                                  |
-| Glucose steady        | Blood sugar holds near its usual level.                                                                                                                        |
-| Sensor glucose up     | Sugar from food passes into the blood and on into the fluid between cells. The sensor reads the fluid between cells, several minutes behind the blood.         |
-| Sensor glucose down   | Muscle and liver take sugar out of the blood, and the fluid between cells follows. The sensor reads the fluid between cells, several minutes behind the blood. |
-| Sensor glucose steady | Sensor glucose holds near its usual level. The sensor reads the fluid between cells, several minutes behind the blood.                                         |
-| Insulin (narrated)    | The pancreas releases insulin, which helps cells take up sugar. Insulin is not measured here; this beat describes what usually happens.                        |
+| Beat                                 | Sentence                                                                                                                                                       |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Heart rate up, moving                | The heart beats faster to move more blood to working muscles.                                                                                                  |
+| Heart rate up, still or not recorded | The heart beats faster than at the last reading.                                                                                                               |
+| Heart rate down                      | The heart slows as the body settles.                                                                                                                           |
+| Heart rate steady                    | The heart keeps a steady pace.                                                                                                                                 |
+| Glucose up                           | Sugar from food passes into the blood.                                                                                                                         |
+| Glucose down                         | Muscle and liver take sugar out of the blood.                                                                                                                  |
+| Glucose steady                       | Blood sugar holds near its usual level.                                                                                                                        |
+| Sensor glucose up                    | Sugar from food passes into the blood and on into the fluid between cells. The sensor reads the fluid between cells, several minutes behind the blood.         |
+| Sensor glucose down                  | Muscle and liver take sugar out of the blood, and the fluid between cells follows. The sensor reads the fluid between cells, several minutes behind the blood. |
+| Sensor glucose steady                | Sensor glucose holds near its usual level. The sensor reads the fluid between cells, several minutes behind the blood.                                         |
+| Insulin (narrated)                   | The pancreas releases insulin, which helps cells take up sugar. Insulin is not measured here; this beat describes what usually happens.                        |
 
 Window labels and rules (the event reads `Worth a look`; "red window" is the name in code only):
 

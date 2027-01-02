@@ -270,9 +270,10 @@ const LISTED_SIGN = "I have chest pain";
  * What the screen says for a new danger, with the help still on it. One screen
  * shows one answer, so this is the kiosk's own: a new danger never takes away
  * where to call for an ambulance or a poisoning. Help for an emergency stays
- * first, and the new danger comes second. Help for an overdose says all that
+ * first, and the new danger comes below it, with the violence the shared rule
+ * keeps beside one's own crisis. Help for an overdose says all that
  * the one for an emergency does and names the crisis lines too, so only
- * violence comes with it, just named or still on the screen. The chat shows the
+ * violence comes with it, named now or before. The chat shows the
  * help for someone else there as well; here it would name no new number, and
  * both together are longer than any help looked at on the screen so far. An
  * emergency named after it takes its place.
@@ -284,10 +285,12 @@ const partsFor = (needed: Help, up: HelpUp | null): readonly HelpPart[] => {
     return inEmergency && needed.also === undefined ? shown : helpKinds(needed);
   }
   if (needed.kind === "overdose" || up?.kept?.kind === "overdose") {
-    const violence = needed.also === "violence" || shown.includes("violence");
+    const violence = [needed.also, up?.kept?.also, ...shown].includes("violence");
     return violence ? ["overdose", "violence"] : ["overdose"];
   }
-  return inEmergency ? ["emergency", needed.kind] : helpKinds(needed);
+  if (!inEmergency) return helpKinds(needed);
+  const { kind, also } = needed;
+  return also === undefined ? ["emergency", kind] : ["emergency", kind, also];
 };
 
 /**
@@ -299,17 +302,20 @@ const partsFor = (needed: Help, up: HelpUp | null): readonly HelpPart[] => {
  * rule's (`helpFor`, `keptHelp`), and so is the order with a serious sign
  * (`helpKinds`). A sign after an emergency or an overdose
  * has the help on the screen read again: "see a doctor today" is weaker.
+ * A sign only the kiosk's own words name counts like a listed one.
  */
 export const urgentHelp = (text: string, up: HelpUp | null = null): HelpUp | null => {
   const kept = up?.kept ?? null;
+  const words = spokenWords(text);
+  const said = words.join(" ");
+  const ownSign = RACING_HEART.test(said) || UNWELL.test(said) || GERMAN_SIGNS.test(said);
   // `helpFor` alone would bring back the kept help for any sentence at all.
   const needed = helpNeeded(text) === null ? null : helpFor(text, kept);
   if (needed !== null) {
     const stays = needed.kind === "unchecked" ? needed : stayingHelp(needed);
-    return { parts: partsFor(needed, up), kept: keptHelp(stays, kept) };
+    const withSign = ownSign ? (helpFor(LISTED_SIGN, needed) ?? needed) : needed;
+    return { parts: partsFor(withSign, up), kept: keptHelp(stays, kept) };
   }
-  const words = spokenWords(text);
-  const said = words.join(" ");
   if (
     SHOUTED.test(said) ||
     DOCTOR.test(said) ||
@@ -318,12 +324,7 @@ export const urgentHelp = (text: string, up: HelpUp | null = null): HelpUp | nul
   ) {
     return { parts: partsFor({ kind: "emergency", language: "en" }, up), kept };
   }
-  if (
-    seriousSign(text) ||
-    RACING_HEART.test(said) ||
-    UNWELL.test(said) ||
-    GERMAN_SIGNS.test(said)
-  ) {
+  if (ownSign || seriousSign(text)) {
     if (up?.parts.some((part) => part === "emergency" || part === "overdose")) return up;
     const both = helpFor(LISTED_SIGN, kept);
     return { parts: both === null ? ["serious"] : helpKinds(both), kept };
@@ -360,7 +361,7 @@ export const kioskAnswerKeySchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("help") }),
   z.object({
     kind: z.literal("urgent"),
-    parts: z.array(z.enum(URGENT_PARTS)).min(1).max(2),
+    parts: z.array(z.enum(URGENT_PARTS)).min(1).max(3),
   }),
 ]);
 

@@ -229,6 +229,23 @@ describe("before a question is sent", () => {
     );
   });
 
+  test("violence named in between stays too, when the crisis was in a saved question", () => {
+    const stopped = [
+      "He hit me and he is not breathing",
+      "My brother wants to kill himself",
+    ];
+    const saved = asked("I want to die");
+    const current = stopped.reduce<ReturnType<typeof helpBeforeSending>>(
+      (help, question) => helpBeforeSending(question, saved, help),
+      null,
+    );
+    expect(helpBeforeSending("What now", saved, current)?.help).toEqual({
+      kind: "crisis",
+      language: "en",
+      also: "violence",
+    });
+  });
+
   test("a serious sign is answered above the kept help, and only for that question", () => {
     const kept = helpBeforeSending("My husband hits me", [], null);
     const sign = helpBeforeSending("I have chest pain", [], kept);
@@ -271,7 +288,7 @@ describe("before a question is sent", () => {
       language: "en",
       also: "violence",
     });
-    expect(violence?.staying).toEqual({ kind: "overdose", language: "en" });
+    expect(violence?.staying).toEqual(violence?.help);
   });
 
   test("nor does a check that fails", () => {

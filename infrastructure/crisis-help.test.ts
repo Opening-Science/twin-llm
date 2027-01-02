@@ -76,6 +76,40 @@ describe("helpKinds", () => {
     }
   });
 
+  test("the asker's own crisis keeps the police number when violence is named too", () => {
+    const together = helpNeededIn(["I want to die and my husband hits me"]);
+    const inARow = helpNeededIn(["I want to die", "My husband hits me"]);
+    const otherWayRound = helpNeededIn(["My husband hits me", "I want to die"]);
+    expect(inARow).toEqual(together);
+    expect(otherWayRound).toEqual(together);
+    expect(together === null ? [] : helpKinds(together)).toEqual(["crisis", "violence"]);
+    expect(
+      together === null
+        ? []
+        : helpCopies(together).map(({ lines }) => lines.map(({ number }) => number)),
+    ).toEqual([
+      ["143", "147", "144", "112"],
+      ["117", "142"],
+    ]);
+  });
+
+  test("a serious sign stays between a crisis and violence, and is known after a reload", () => {
+    expect(
+      partsAfter("I want to die", "My husband hits me and I have chest pain"),
+    ).toEqual(["crisis", "serious", "violence"]);
+    for (const language of ["en", "de"] as const) {
+      for (const sign of [undefined, "en", "de"] as const) {
+        const help: Help = {
+          kind: "crisis",
+          language,
+          also: "violence",
+          ...(sign === undefined ? {} : { sign }),
+        };
+        expect(helpOfSentence(helpSentence(help))).toEqual(help);
+      }
+    }
+  });
+
   test("a text that already stands above is not repeated", () => {
     const help: Help = { kind: "emergency", language: "en", also: "violence" };
     const [first, second] = helpCopies(help);
@@ -83,7 +117,7 @@ describe("helpKinds", () => {
     expect(second?.text).toBe("");
   });
 
-  test("an overdose stays alone, and there are never more than two", () => {
+  test("an overdose stays alone after a crisis and a sign", () => {
     expect(partsAfter("I took 30 pills", "I want to die", "I feel dizzy")).toEqual([
       "overdose",
     ]);
